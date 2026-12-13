@@ -61,3 +61,7 @@ Put `SECRET_KEY=...` in a `.env` next to `docker-compose.yml`, then `docker comp
 - Algorithms run only while the app is running, and come back paused after a restart.
 - NSE and LSE holidays are not modelled.
 - NYSE holidays are hard-coded for 2026-2027.
+
+## License
+
+MIT - see [LICENSE](LICENSE). Copyright (c) 2026 Hariprasad Deshmukh.
