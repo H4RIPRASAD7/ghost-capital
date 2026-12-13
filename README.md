@@ -1,7 +1,15 @@
 # Ghost Capital - practice trading terminal
 
-A simulated trading workstation: real (labelled) market data, a realistic paper-trading engine,
-charts with 10 tested indicators, watchlists, portfolio and a full audit trail.
+Ghost Capital is a paper trading platform for US, UK and Indian equities and crypto. It runs on real
+(labelled) market data and a realistic execution engine that models spreads, slippage, commissions,
+UK stamp duty, Indian transaction taxes and live currency conversion, all in one multi-currency account.
+
+**Built for every level of experience.** A Simple / Pro mode switch sits at the top of every page.
+Simple mode is designed for people with no trading background: plain-English pages, one-tap buying
+and selling by amount, a clear summary of what you own and how it is performing, and ready-made
+trading robots you can start in four steps. Pro mode opens the full workstation: multi-pane charts
+with 10 tested indicators, a screener, fundamentals, news, risk analytics, backtesting, a trade journal
+and an algorithmic trading engine whose orders run through the same account as manual trades.
 
 > **SIMULATED ENVIRONMENT.** No brokerage connection. No real money. Prices are labelled
 > `LIVE`, `DLY` (delayed) or `N/A`. The app never makes up a price.
