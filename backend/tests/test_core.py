@@ -1,0 +1,111 @@
+from decimal import Decimal as D
+
+import pytest
+
+from app.engine import core
+from app.engine.core import AccountState, Book, CostModel
+
+CM = CostModel()
+
+
+def test_open_add_long_weighted_average():
+    r = core.apply_fill(D(0), D(0), "BUY", D(10), D(100))
+    assert (r.new_qty, r.new_avg, r.cash_delta) == (D(10), D(100), D(-1000))
+    r = core.apply_fill(D(10), D(100), "BUY", D(30), D(120))
+    assert r.new_qty == 40 and r.new_avg == D(115)  # (10*100 + 30*120) / 40
+
+
+def test_partial_close_keeps_average_and_realises():
+    r = core.apply_fill(D(40), D(115), "SELL", D(15), D(130))
+    assert r.new_qty == 25 and r.new_avg == D(115)
+    assert r.closed_qty == 15 and r.realized_gross == D(225)  # (130-115)*15
+    assert r.cash_delta == D(1950)
+
+
+def test_full_close_and_flip_to_short():
+    r = core.apply_fill(D(10), D(50), "SELL", D(10), D(45))
+    assert r.new_qty == 0 and r.realized_gross == D(-50)
+    r = core.apply_fill(D(10), D(50), "SELL", D(25), D(60))
+    assert r.closed_qty == 10 and r.realized_gross == D(100)
+    assert r.new_qty == -15 and r.new_avg == D(60)
+
+
+def test_short_cover_pnl_sign():
+    r = core.apply_fill(D(-20), D(80), "BUY", D(20), D(70))
+    assert r.new_qty == 0 and r.realized_gross == D(200)  # short profits when price falls
+    r = core.apply_fill(D(-20), D(80), "BUY", D(5), D(90))
+    assert r.realized_gross == D(-50) and r.new_qty == -15 and r.new_avg == D(80)
+
+
+def test_fill_price_buys_ask_sells_bid_with_slippage():
+    b = Book(D("99.98"), D("100.02"), False)
+    assert core.fill_price("BUY", b, D(10)) == D("100.1200")  # 100.02 * 1.001
+    assert core.fill_price("SELL", b, D(10)) == D("99.8800")
+
+
+def test_limit_never_fills_through_limit():
+    b = Book(D("99.98"), D("100.02"), False)
+    assert core.fill_price("BUY", b, D(10), limit=D("100.00")) is None  # ask above limit: not marketable
+    assert core.fill_price("BUY", b, D(10), limit=D("100.05")) == D("100.05")  # slippage capped at limit
+    assert core.fill_price("SELL", b, D(10), limit=D("99.95")) == D("99.95")
+    assert core.fill_price("SELL", b, D(10), limit=D("100.00")) is None
+
+
+def test_modelled_spread_when_feed_has_no_book():
+    b = core.effective_book(D(100), None, None, "equity")
+    assert b.modelled and b.bid == D("99.98") and b.ask == D("100.02")
+    real = core.effective_book(D(100), D("99.9"), D("100.1"), "equity")
+    assert not real.modelled and real.bid == D("99.9")
+    bad = core.effective_book(D(100), D(90), D(110), "equity")  # 20% spread is not believable
+    assert bad.modelled
+
+
+def test_commission_rules():
+    assert core.commission("equity", D(10), D(100), CM) == D("1.00")      # minimum
+    assert core.commission("equity", D(1000), D(50), CM) == D("5.00")     # per share
+    assert core.commission("equity", D(10000), D("0.05"), CM) == D("5.00")  # capped at 1% of $500
+    assert core.commission("crypto", D("0.5"), D(60000), CM) == D("30.00")  # 0.10%
+
+
+def test_trailing_stop_ratchets_one_way():
+    a = core.update_trail_anchor("SELL", None, Book(D(100), D(100.1), True))
+    a = core.update_trail_anchor("SELL", a, Book(D(105), D(105.1), True))
+    a = core.update_trail_anchor("SELL", a, Book(D(103), D(103.1), True))
+    assert a == D(105)
+    assert core.trailing_stop_level("SELL", a, D(2), None) == D(103)
+    assert core.trailing_stop_level("SELL", a, None, D(10)) == D("94.5")
+    assert core.stop_triggered("SELL", D(103), Book(D(103), D("103.1"), True))
+    assert not core.stop_triggered("SELL", D(103), Book(D("103.01"), D("103.1"), True))
+
+
+def test_buying_power_cash_and_margin():
+    s = AccountState(cash=D(50000), long_value=D(50000), short_value=D(0))
+    assert core.buying_power(s, False, D(10000)) == D(40000)
+    # Reg T: excess = 100k equity - 0.5*50k = 75k -> BP 150k
+    assert core.buying_power(s, True, D(0)) == D(150000)
+    short = AccountState(cash=D(150000), long_value=D(0), short_value=D(50000))
+    assert short.equity == D(100000)
+    assert core.buying_power(short, True, D(0)) == D(150000)
+
+
+def test_liquidity_cap_partial_fills():
+    # 3.9M shares/day -> 10k/min -> 10% participation = 1000 per tick
+    assert core.max_fill_qty(D(5000), D(3900000), "equity", CM) == D(1000)
+    assert core.max_fill_qty(D(300), D(3900000), "equity", CM) == D(300)
+    assert core.max_fill_qty(D(300), None, "equity", CM) == D(300)
+
+
+def test_slippage_grows_with_size_and_caps():
+    small = core.slippage_bps(D(10), D(3900000), "equity", CM)
+    big = core.slippage_bps(D(100000), D(3900000), "equity", CM)
+    assert small < big <= CM.slippage_bps + core.MAX_IMPACT_BPS
+
+
+def test_price_validation():
+    with pytest.raises(core.OrderError):
+        core.validate_prices("LIMIT", "BUY", D(100), None, None, None, None)
+    with pytest.raises(core.OrderError):
+        core.validate_prices("LIMIT", "BUY", D(100), D(10), None, None, None)  # fat finger
+    with pytest.raises(core.OrderError):
+        core.validate_prices("TRAILING_STOP", "SELL", D(100), None, None, D(1), D(1))
+    core.validate_prices("STOP_LIMIT", "SELL", D(100), D(94), D(95), None, None)

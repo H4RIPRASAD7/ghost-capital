@@ -1,0 +1,157 @@
+"""Algorithmic trading: acceptance flow through the existing account, engine, orders and portfolio."""
+import asyncio
+import time
+from decimal import Decimal as D
+
+import numpy as np
+import pandas as pd
+import pytest
+from sqlalchemy import func, select
+
+from app.algo import runner, strategies as strat
+from app.analytics import indicators as ind
+from app.db import SessionLocal
+from app.models import Account, Algorithm, Transaction
+
+
+def hourly_bars(n=300, breakout=True, seed=7, base=100.0):
+    rng = np.random.default_rng(seed)
+    end = int(time.time()) - 2 * 3600  # last bar closed an hour ago
+    out = []
+    for i in range(n):
+        c = base + rng.normal(0, 0.3)
+        v = 1000.0
+        if breakout and i == n - 1:
+            c, v = base * 1.15, 5000.0
+        out.append({"time": end - (n - 1 - i) * 3600, "open": c - 0.1, "high": c + 0.4, "low": c - 0.4, "close": c, "volume": v})
+    return out
+
+
+ALGO = {"name": "BTC breakout", "strategy": "breakout", "params": {"lookback": 20, "rvol_min": 0},
+        "symbols": ["BTC-USD"], "interval": "1h", "direction": "long", "risk": {}}
+
+
+def test_strategies_never_look_ahead():
+    bars = hourly_bars(400, breakout=False, seed=3)
+    rng = np.random.default_rng(1)
+    for b in bars:  # add a trend so every strategy fires sometimes
+        b["close"] += rng.normal(0, 2)
+    df = ind.bars_to_frame(bars)
+    for key in ("trend", "momentum", "mean_reversion", "breakout"):
+        full = strat.compute(key, df, {})
+        for k in (150, 250, 399):
+            part = strat.compute(key, df.iloc[:k], {})
+            cols = ["long_entry", "long_exit", "short_entry", "short_exit"]
+            assert (part[cols].iloc[-1] == full[cols].iloc[k - 1]).all(), key  # future bars change nothing
+
+
+def test_param_validation():
+    with pytest.raises(ValueError):
+        strat.STRATEGIES["trend"].validate({"fast": 1000})
+    assert strat.STRATEGIES["trend"].validate({"fast": 10})["fast"] == 10
+
+
+def test_acceptance_flow(client, user, prices):
+    prices.prices["BTC-USD"] = D("115")
+    prices.bars["BTC-USD"] = hourly_bars()
+    # 3-5. select strategy, configure, choose instruments
+    a = client.post("/api/algo/algos", json=ALGO, headers=user)
+    assert a.status_code == 200, a.text
+    aid = a.json()["id"]
+    # 6. start
+    assert client.post(f"/api/algo/algos/{aid}/start", headers=user).json()["status"] == "RUNNING"
+    r = client.post(f"/api/algo/algos/{aid}/run-now", headers=user)
+    assert r.status_code == 200, r.text
+    # 7. signals
+    sigs = client.get(f"/api/algo/signals?algo_id={aid}", headers=user).json()
+    assert len(sigs) == 1 and sigs[0]["action"] == "ENTER_LONG" and sigs[0]["status"] == "EXECUTED", sigs
+    # 8-9. order in the EXISTING orders list, tagged as algo
+    orders = client.get("/api/orders", headers=user).json()
+    algo_orders = [o for o in orders if o["source"] == "ALGO"]
+    entry = [o for o in algo_orders if o["parent_id"] is None][0]
+    assert entry["status"] == "FILLED" and entry["algo_name"] == "BTC breakout"
+    assert {o["order_type"] for o in algo_orders if o["parent_id"]} == {"STOP", "LIMIT"}  # protective bracket
+    assert client.get("/api/orders?source=MANUAL", headers=user).json() == []
+    # 10-11. position in the EXISTING portfolio; balances and ledger updated
+    s = client.get("/api/account/summary", headers=user).json()
+    pos = s["positions"][0]
+    assert pos["symbol"] == "BTC-USD" and pos["algo_quantity"] == pos["quantity"] and pos["manual_quantity"] == 0
+    assert s["cash"] < 100000
+    with SessionLocal() as db:
+        acct = db.get(Account, db.get(Algorithm, aid).account_id)
+        total = db.scalar(select(func.coalesce(func.sum(Transaction.amount), 0)).where(Transaction.account_id == acct.id))
+        assert acct.cash == acct.starting_cash + total
+    # sizing: 1% of equity at risk between entry and a 2xATR stop, capped at 20% of equity
+    qty = D(str(entry["quantity"]))
+    assert qty * D("115") <= D("20000") * D("1.001")
+    # no duplicates: evaluating the same closed bar again does nothing
+    client.post(f"/api/algo/algos/{aid}/run-now", headers=user)
+    assert len(client.get(f"/api/algo/signals?algo_id={aid}", headers=user).json()) == 1
+    assert len([o for o in client.get("/api/orders", headers=user).json() if o["parent_id"] is None]) == 1
+    # algo views
+    assert client.get("/api/algo/positions", headers=user).json()[0]["quantity"] == float(qty)
+    perf = client.get(f"/api/algo/performance?algo_id={aid}", headers=user).json()
+    assert perf["algos"][0]["realized_pnl"] < 0  # only costs so far
+    # 12. stop + flatten, then review history
+    st = client.post(f"/api/algo/algos/{aid}/stop", json={"cancel_orders": True, "flatten": True}, headers=user).json()
+    assert st["status"] == "STOPPED"
+    s2 = client.get("/api/account/summary", headers=user).json()
+    assert s2["positions"] == []
+    assert client.get("/api/orders?status=open", headers=user).json() == []
+    logs = client.get(f"/api/algo/logs?algo_id={aid}", headers=user).json()
+    events = {l["event"] for l in logs}
+    assert {"CREATED", "STATUS_RUNNING", "SIGNAL", "ORDER", "STATUS_STOPPED", "FLATTEN"} <= events
+    runs = client.get(f"/api/algo/runs?algo_id={aid}", headers=user).json()
+    assert runs[0]["ended_at"] is not None
+
+
+def test_manual_overlap_is_skipped_and_kill_switch(client, user, prices):
+    prices.prices["ETH-USD"] = D("115")
+    prices.bars["ETH-USD"] = hourly_bars(seed=9)
+    client.post("/api/orders", json={"symbol": "ETH-USD", "side": "BUY", "order_type": "MARKET", "quantity": "1"}, headers=user)
+    a = client.post("/api/algo/algos", json=ALGO | {"name": "ETH bo", "symbols": ["ETH-USD"]}, headers=user).json()
+    client.post(f"/api/algo/algos/{a['id']}/start", headers=user)
+    client.post(f"/api/algo/algos/{a['id']}/run-now", headers=user)
+    sig = client.get(f"/api/algo/signals?algo_id={a['id']}", headers=user).json()[0]
+    assert sig["status"] == "SKIPPED" and "manual" in sig["reason"]
+    k = client.post("/api/algo/kill", json={"flatten": True}, headers=user).json()
+    assert k["stopped"] >= 1
+    assert client.get("/api/algo/algos", headers=user).json()[0]["status"] == "STOPPED"
+    # manual position untouched by the kill switch
+    assert client.get("/api/account/summary", headers=user).json()["positions"][0]["manual_quantity"] == 1
+
+
+def test_controls_validation_and_restart(client, user, prices):
+    bad = client.post("/api/algo/algos", json=ALGO | {"interval": "1m"}, headers=user)
+    assert bad.status_code == 400 and "1m" in bad.text
+    bad = client.post("/api/algo/algos", json=ALGO | {"symbols": ["^GSPC"]}, headers=user)
+    assert bad.status_code == 400 and "view-only" in bad.text
+    a = client.post("/api/algo/algos", json=ALGO | {"name": "ctl"}, headers=user).json()
+    aid = a["id"]
+    assert client.post(f"/api/algo/algos/{aid}/pause", headers=user).status_code == 409
+    client.post(f"/api/algo/algos/{aid}/start", headers=user)
+    assert client.put(f"/api/algo/algos/{aid}", json=ALGO, headers=user).status_code == 409  # running: locked
+    assert client.post(f"/api/algo/algos/{aid}/pause", headers=user).json()["status"] == "PAUSED"
+    assert client.post(f"/api/algo/algos/{aid}/resume", headers=user).json()["status"] == "RUNNING"
+    runner.pause_on_restart()
+    assert [x for x in client.get("/api/algo/algos", headers=user).json() if x["id"] == aid][0]["status"] == "PAUSED"
+
+
+def test_scanner_and_lab_backtest(client, user, prices):
+    daily = []
+    rng = np.random.default_rng(5)
+    p = 100.0
+    t0 = int(pd.Timestamp("2024-01-02", tz="UTC").timestamp())
+    for i in range(700):
+        p *= 1 + rng.normal(0.0005, 0.015)
+        daily.append({"time": t0 + i * 86400, "open": p, "high": p * 1.01, "low": p * 0.99, "close": p, "volume": 1e6 * (1 + rng.random())})
+    prices.bars.update({"AAPL": daily, "SPY": daily})
+    sc = client.post("/api/algo/scan", json={"strategy": "trend", "symbols": ["AAPL"], "interval": "1d"}, headers=user)
+    assert sc.status_code == 200 and sc.json()["rows"][0]["status"] == "OK"
+    lab = client.post("/api/algo/backtest", json={"symbol": "AAPL", "strategy": "trend", "interval": "1d",
+                                                  "start": "2024-12-01", "end": "2025-11-30", "benchmark": "SPY"}, headers=user)
+    assert lab.status_code == 200, lab.text
+    res = lab.json()
+    assert res["data"]["warmup_bars"] > 0 and "HISTORICAL" in res["mode"]
+    assert res["stats"]["bars"] == res["data"]["bars"] and res["benchmark"]["symbol"] == "SPY"
+    assert res["equity_curve"][0]["value"] == pytest.approx(100000)

@@ -1,0 +1,210 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { api } from "@/lib/api";
+import { usePoll } from "@/lib/hooks";
+import { cmoney, useDisplayCcy } from "@/lib/ccy";
+import { ago, tone } from "@/lib/format";
+import type { Summary } from "@/lib/types";
+import type { AlgoT } from "@/components/Algo";
+import { CAREFUL, Hint, ROBOTS, ROBOT_MARKETS, SCard, localMoney, robotName, useNames } from "@/components/Simple";
+
+type Sig = { id: number; algo: string | null; symbol: string; action: string; price: number | null; status: string; reason: string | null; time: string };
+
+export default function Robots() {
+  const { data: algos, reload } = usePoll<AlgoT[]>("/api/algo/algos", 15000);
+  const { data: sigs } = usePoll<Sig[]>("/api/algo/signals?limit=30", 20000);
+  const { data: s } = usePoll<Summary>("/api/account/summary", 30000);
+  const names = useNames();
+  const [ccy] = useDisplayCcy();
+  const [creating, setCreating] = useState(false);
+  const m = (v: number | null | undefined, sign = false) => cmoney(v, ccy, s?.fx, sign);
+
+  return (
+    <div className="space-y-5">
+      <SCard>
+        <div className="flex items-start gap-4">
+          <div className="text-[34px]">🤖</div>
+          <div className="flex-1">
+            <h1 className="text-[20px] font-semibold">Robots</h1>
+            <Hint>A robot watches a list of companies for you. When its rule says "now", it buys, and it always sets a safety net that sells automatically if the price drops too far. It uses the same practice money as you, and everything it does shows up on your Home page.</Hint>
+          </div>
+          {!creating && <button className="s-btn s-pri" onClick={() => setCreating(true)}>+ New robot</button>}
+        </div>
+      </SCard>
+
+      {creating && <NewRobot onClose={() => setCreating(false)} onDone={() => { setCreating(false); reload(); }} />}
+
+      {algos?.map((a) => <RobotCard key={a.id} a={a} m={m} onDone={reload} />)}
+      {algos && !algos.length && !creating && <SCard><Hint>You haven't made any robots yet. Press <b>+ New robot</b> to pick one.</Hint></SCard>}
+
+      <SCard title="What the robots have been doing">
+        {!sigs?.length && <Hint>Nothing yet. Robots only act when a market is open and their rule is triggered, so it can take a while.</Hint>}
+        <div className="divide-y divide-line">
+          {sigs?.map((g) => (
+            <div key={g.id} className="flex items-center gap-3 py-2.5">
+              <span>{g.status === "EXECUTED" ? (g.action.startsWith("ENTER") ? "🟢" : "🔴") : g.status === "REJECTED" ? "⚠️" : g.status === "PENDING" ? "⏳" : "💭"}</span>
+              <span className="flex-1">{sentence(g, names[g.symbol] || g.symbol)}</span>
+              <span className="text-faint text-[12px]">{g.algo} · {ago(g.time)}</span>
+            </div>
+          ))}
+        </div>
+      </SCard>
+      <p className="text-faint text-[12px]">Want all the details? The <Link href="/algo/overview" className="text-acc">Pro robot pages</Link> show every signal, log and backtest.</p>
+    </div>
+  );
+}
+
+function sentence(g: Sig, name: string) {
+  const verb = g.action === "ENTER_LONG" ? "buy" : g.action === "EXIT_LONG" ? "sell" : g.action === "ENTER_SHORT" ? "bet against" : "close its bet against";
+  const did = g.action === "ENTER_LONG" ? "Bought" : g.action === "EXIT_LONG" ? "Sold" : g.action === "ENTER_SHORT" ? "Bet against" : "Closed the bet against";
+  if (g.status === "EXECUTED") return <>{did} {name}{g.price ? <span className="text-dim"> (price around {localMoney(g.price, g.symbol.endsWith(".L") ? "GBp" : g.symbol.endsWith(".NS") ? "INR" : "USD")})</span> : null}</>;
+  if (g.status === "PENDING") return <>Getting ready to {verb} {name}</>;
+  return <>Wanted to {verb} {name} but didn't: <span className="text-dim">{plainSkip(g.reason)}</span></>;
+}
+
+function plainSkip(r: string | null): string {
+  if (!r) return "no reason given";
+  if (r.includes("market closed")) return "the market was closed";
+  if (r.includes("max positions")) return "it already holds as many companies as it's allowed";
+  if (r.includes("manual")) return "you already own it yourself, so the robot leaves it alone";
+  if (r.includes("still working")) return "it's still waiting on an earlier order";
+  if (r.includes("another algorithm")) return "another robot already owns it";
+  if (r.includes("portfolio risk")) return "your overall safety limits would be broken";
+  if (r.includes("rounds to zero")) return "the amount it's allowed to spend is less than one share";
+  if (r.includes("buying power")) return "not enough cash";
+  return r;
+}
+
+function RobotCard({ a, m, onDone }: { a: AlgoT; m: (v: number | null | undefined, sign?: boolean) => string; onDone: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [askStop, setAskStop] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const act = async (path: string, body?: object) => {
+    setBusy(true); setErr(null);
+    try { await api(`/api/algo/algos/${a.id}/${path}`, { method: "POST", body }); } catch (e: any) { setErr(e.message); }
+    setBusy(false); setAskStop(false); onDone();
+  };
+  const robot = ROBOTS.find((r) => r.key === a.strategy);
+  const profit = a.realized_pnl + (a.unrealized_pnl || 0);
+  const careful = CAREFUL.find((c) => c.risk === a.risk?.risk_per_trade_pct)?.label;
+  return (
+    <SCard>
+      <div className="flex items-start gap-4">
+        <div className="text-[30px]">{robot?.emoji || "🤖"}</div>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-3">
+            <span className="text-[17px] font-semibold">{a.name}</span>
+            <span className={`text-[12.5px] rounded-full px-2 py-0.5 border ${a.status === "RUNNING" ? "text-up border-up/40" : a.status === "PAUSED" ? "text-warn border-warn/40" : "text-dim border-line2"}`}>
+              {a.status === "RUNNING" ? "● Working" : a.status === "PAUSED" ? "Paused" : "Off"}
+            </span>
+          </div>
+          <div className="text-dim text-[13px] mt-1">{robotName(a.strategy)}{careful ? ` · ${careful}` : ""} · watching {a.symbols.length} compan{a.symbols.length === 1 ? "y" : "ies"} · checks every hour</div>
+          {a.status_reason && a.status !== "RUNNING" && <div className="text-warn text-[12.5px] mt-1">{a.status_reason}</div>}
+          <div className="flex gap-8 mt-3">
+            <div><div className="text-faint text-[12px]">Holding now</div><div className="num text-[16px]">{a.open_positions}</div></div>
+            <div><div className="text-faint text-[12px]">Finished trades</div><div className="num text-[16px]">{a.closed_trades}</div></div>
+            <div><div className="text-faint text-[12px]">Profit so far</div><div className={`num text-[16px] ${tone(profit)}`}>{m(profit, true)}</div></div>
+            <div><div className="text-faint text-[12px]">Last check</div><div className="text-[14px]">{a.last_tick_at ? ago(a.last_tick_at) : "not yet"}</div></div>
+          </div>
+        </div>
+        <div className="flex flex-col gap-2 w-[170px]">
+          {a.status === "STOPPED" && <button disabled={busy} className="s-btn s-buy" onClick={() => act("start")}>▶ Turn on</button>}
+          {a.status === "RUNNING" && <button disabled={busy} className="s-btn" onClick={() => act("pause")}>❚❚ Pause</button>}
+          {a.status === "PAUSED" && <button disabled={busy} className="s-btn s-buy" onClick={() => act("resume")}>▶ Resume</button>}
+          {a.status === "RUNNING" && <button disabled={busy} className="s-btn" onClick={() => act("run-now")}>↻ Check now</button>}
+          {a.status !== "STOPPED" && !askStop && <button disabled={busy} className="s-btn" onClick={() => setAskStop(true)}>■ Turn off</button>}
+        </div>
+      </div>
+      {askStop && (
+        <div className="mt-4 rounded-lg border border-line2 p-3">
+          <div className="text-[13.5px] mb-2">Turn off {a.name}. What about the things it bought ({a.open_positions})?</div>
+          <div className="flex gap-2">
+            <button disabled={busy} className="s-btn" onClick={() => act("stop", { cancel_orders: true, flatten: false })}>Keep them</button>
+            <button disabled={busy} className="s-btn s-sell" onClick={() => act("stop", { cancel_orders: true, flatten: true })}>Sell them now</button>
+            <button className="s-btn ml-auto" onClick={() => setAskStop(false)}>Never mind</button>
+          </div>
+          <div className="text-faint text-[12px] mt-2">If you keep them, its safety nets are cancelled, so they become yours to manage.</div>
+        </div>
+      )}
+      {err && <div className="text-down mt-2">{err}</div>}
+    </SCard>
+  );
+}
+
+function NewRobot({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
+  const [type, setType] = useState("trend");
+  const [markets, setMarkets] = useState<string[]>(["us", "uk", "in"]);
+  const [care, setCare] = useState("normal");
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const symbols = ROBOT_MARKETS.filter((x) => markets.includes(x.key)).flatMap((x) => x.symbols);
+  const c = CAREFUL.find((x) => x.key === care)!;
+  const r = ROBOTS.find((x) => x.key === type)!;
+
+  const create = async () => {
+    setBusy(true); setErr(null);
+    try {
+      const a = await api<AlgoT>("/api/algo/algos", { method: "POST", body: {
+        name: name.trim() || r.name, strategy: type, params: {}, symbols, interval: "1h", direction: "long",
+        risk: { risk_per_trade_pct: c.risk, max_positions: c.maxPos } } });
+      await api(`/api/algo/algos/${a.id}/start`, { method: "POST" });
+      onDone();
+    } catch (e: any) { setErr(e.message); setBusy(false); }
+  };
+
+  return (
+    <SCard title="New robot" right={<button className="text-dim hover:text-txt" onClick={onClose}>✕ Close</button>}>
+      <div className="space-y-5">
+        <div>
+          <div className="text-[14px] font-medium mb-2">1. What kind of robot?</div>
+          <div className="grid grid-cols-2 gap-3">
+            {ROBOTS.map((x) => (
+              <button key={x.key} className="s-pick" data-on={type === x.key} onClick={() => setType(x.key)}>
+                <div className="font-semibold text-[14.5px]">{x.emoji} {x.name}</div>
+                <div className="text-[13px] mt-1">{x.what}</div>
+                <div className="text-dim text-[12px] mt-1">{x.when}</div>
+              </button>
+            ))}
+          </div>
+        </div>
+        <div>
+          <div className="text-[14px] font-medium mb-2">2. Which companies should it watch?</div>
+          <div className="flex flex-wrap gap-2">
+            {ROBOT_MARKETS.map((x) => (
+              <button key={x.key} className="s-chip" data-on={markets.includes(x.key)}
+                onClick={() => setMarkets(markets.includes(x.key) ? markets.filter((k) => k !== x.key) : [...markets, x.key])}>
+                {markets.includes(x.key) ? "✓ " : ""}{x.label} ({x.symbols.length})
+              </button>
+            ))}
+          </div>
+          <div className="text-faint text-[12px] mt-1.5">{symbols.length} companies picked. It only trades a market while that market is open.</div>
+        </div>
+        <div>
+          <div className="text-[14px] font-medium mb-2">3. How careful should it be?</div>
+          <div className="grid grid-cols-3 gap-3">
+            {CAREFUL.map((x) => (
+              <button key={x.key} className="s-pick" data-on={care === x.key} onClick={() => setCare(x.key)}>
+                <div className="font-semibold">{x.label}</div><div className="text-dim text-[12.5px] mt-1">{x.text}</div>
+              </button>
+            ))}
+          </div>
+        </div>
+        <div>
+          <div className="text-[14px] font-medium mb-2">4. Give it a name (optional)</div>
+          <input className="s-inp w-[320px]" placeholder={r.name} value={name} onChange={(e) => setName(e.target.value)} maxLength={60} />
+        </div>
+        <div className="rounded-lg bg-panel2 p-3 text-[13px] text-dim">
+          Every hour, <b className="text-txt">{name.trim() || r.name}</b> checks {symbols.length} companies. When its rule fires it buys, risking about {c.risk}% of your money on that trade, and sets a safety net that sells if the price drops too far. It never holds more than {c.maxPos} companies at once and pauses itself if it loses more than 2% of your money in a day.
+        </div>
+        {err && <div className="text-down">{err}</div>}
+        <div className="flex gap-2">
+          <button disabled={busy || !symbols.length} className="s-btn s-buy" onClick={create}>{busy ? "Starting…" : "▶ Create and turn on"}</button>
+          <button className="s-btn" onClick={onClose}>Cancel</button>
+        </div>
+      </div>
+    </SCard>
+  );
+}
