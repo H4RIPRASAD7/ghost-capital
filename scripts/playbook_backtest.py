@@ -31,6 +31,7 @@ CANDIDATES = {
     "turtle": ("breakout", {"lookback": 55, "exit_lookback": 20, "atr_buffer": 0, "rvol_min": 0}, 4),
     "don20": ("breakout", {"lookback": 20, "exit_lookback": 10, "atr_buffer": 0, "rvol_min": 0}, 3),
     "ema": ("trend", {"fast": 20, "slow": 50, "adx_min": 0}, 4), "mr": ("mean_reversion", {}, 3), "mom": ("momentum", {}, 3),
+    "hold": ("buy_hold", {}, 8),
 }
 MARKETS = {
     "us": ["SPY", "QQQ", "AAPL", "MSFT", "NVDA", "AMZN", "GOOGL", "META", "JPM"],

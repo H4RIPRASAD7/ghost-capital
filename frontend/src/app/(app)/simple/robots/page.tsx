@@ -9,7 +9,9 @@ import { ago, tone } from "@/lib/format";
 import type { Summary } from "@/lib/types";
 import type { AlgoT } from "@/components/Algo";
 import { splitRecent, RECENT_HOURS } from "@/lib/recent";
-import { CAREFUL, Hint, ROBOTS, ROBOT_MARKETS, SCard, localMoney, robotName, useNames } from "@/components/Simple";
+import { CAREFUL, Hint, ROBOTS, SCard, localMoney, robotName, useNames } from "@/components/Simple";
+import { MARKETS, TESTED, playName, playsFor, type MarketKey } from "@/lib/playbook";
+import ReportCard from "@/components/ReportCard";
 
 type Sig = { id: number; algo: string | null; symbol: string; action: string; price: number | null; status: string; reason: string | null; time: string };
 
@@ -106,6 +108,8 @@ function RobotCard({ a, m, onDone }: { a: AlgoT; m: (v: number | null | undefine
     setBusy(false); setAskStop(false); onDone();
   };
   const robot = ROBOTS.find((r) => r.key === a.strategy);
+  const label = playName(a.strategy, a.params) || robotName(a.strategy);
+  const every = a.interval === "1d" ? "checks once a day" : a.interval === "1h" ? "checks every hour" : `checks every ${a.interval}`;
   const profit = a.realized_pnl + (a.unrealized_pnl || 0);
   const careful = CAREFUL.find((c) => c.risk === a.risk?.risk_per_trade_pct)?.label;
   return (
@@ -119,7 +123,7 @@ function RobotCard({ a, m, onDone }: { a: AlgoT; m: (v: number | null | undefine
               {a.status === "RUNNING" ? "● Working" : a.status === "PAUSED" ? "Paused" : "Off"}
             </span>
           </div>
-          <div className="text-dim text-[13px] mt-1">{robotName(a.strategy)}{careful ? ` · ${careful}` : ""} · watching {a.symbols.length} compan{a.symbols.length === 1 ? "y" : "ies"} · checks every hour</div>
+          <div className="text-dim text-[13px] mt-1">{label}{careful ? ` · ${careful}` : ""} · watching {a.symbols.length} · {every}</div>
           {a.status_reason && a.status !== "RUNNING" && <div className="text-warn text-[12.5px] mt-1">{a.status_reason}</div>}
           <div className="flex gap-8 mt-3">
             <div><div className="text-faint text-[12px]">Holding now</div><div className="num text-[16px]">{a.open_positions}</div></div>
@@ -153,22 +157,26 @@ function RobotCard({ a, m, onDone }: { a: AlgoT; m: (v: number | null | undefine
 }
 
 function NewRobot({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
-  const [type, setType] = useState("trend");
-  const [markets, setMarkets] = useState<string[]>(["us", "uk", "in"]);
+  const [market, setMarket] = useState<MarketKey>("us");
+  const plays = playsFor(market);
+  const [pick, setPick] = useState<string>("");
   const [care, setCare] = useState("normal");
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const symbols = ROBOT_MARKETS.filter((x) => markets.includes(x.key)).flatMap((x) => x.symbols);
+  const mk = MARKETS.find((m) => m.key === market)!;
+  const play = plays.find((p) => p.id === pick) || plays[0];
   const c = CAREFUL.find((x) => x.key === care)!;
-  const r = ROBOTS.find((x) => x.key === type)!;
 
   const create = async () => {
+    if (!play) return;
     setBusy(true); setErr(null);
     try {
       const a = await api<AlgoT>("/api/algo/algos", { method: "POST", body: {
-        name: name.trim() || r.name, strategy: type, params: {}, symbols, interval: "1h", direction: "long",
-        risk: { risk_per_trade_pct: c.risk, max_positions: c.maxPos, max_order_pct: c.maxOrder } } });
+        name: name.trim() || `${mk.short} ${play.name}`, strategy: play.strategy, params: play.params, symbols: mk.symbols,
+        interval: "1d", direction: "long",
+        risk: { risk_per_trade_pct: c.risk, max_positions: c.maxPos, max_order_pct: c.maxOrder,
+                stop_type: "atr", stop_value: play.stop, target_value: 0 } } });
       await api(`/api/algo/algos/${a.id}/start`, { method: "POST" });
       onDone();
     } catch (e: any) { setErr(e.message); setBusy(false); }
@@ -178,28 +186,34 @@ function NewRobot({ onClose, onDone }: { onClose: () => void; onDone: () => void
     <SCard title="New robot" right={<button className="text-dim hover:text-txt" onClick={onClose}>✕ Close</button>}>
       <div className="space-y-5">
         <div>
-          <div className="text-[14px] font-medium mb-2">1. What kind of robot?</div>
-          <div className="grid grid-cols-2 gap-3">
-            {ROBOTS.map((x) => (
-              <button key={x.key} className="s-pick" data-on={type === x.key} onClick={() => setType(x.key)}>
-                <div className="font-semibold text-[14.5px]">{x.emoji} {x.name}</div>
-                <div className="text-[13px] mt-1">{x.what}</div>
-                <div className="text-dim text-[12px] mt-1">{x.when}</div>
+          <div className="text-[14px] font-medium mb-2">1. Which market?</div>
+          <div className="grid grid-cols-4 gap-2">
+            {MARKETS.map((m) => (
+              <button key={m.key} className="s-pick text-center" data-on={market === m.key} onClick={() => { setMarket(m.key); setPick(""); }}>
+                <div className="font-semibold">{m.label}</div><div className="text-faint text-[12px]">{m.symbols.length} {m.key === "crypto" ? "coins" : "stocks and funds"}</div>
               </button>
             ))}
           </div>
+          <div className="text-dim text-[12.5px] mt-2">{mk.note}</div>
         </div>
         <div>
-          <div className="text-[14px] font-medium mb-2">2. Which companies should it watch?</div>
-          <div className="flex flex-wrap gap-2">
-            {ROBOT_MARKETS.map((x) => (
-              <button key={x.key} className="s-chip" data-on={markets.includes(x.key)}
-                onClick={() => setMarkets(markets.includes(x.key) ? markets.filter((k) => k !== x.key) : [...markets, x.key])}>
-                {markets.includes(x.key) ? "✓ " : ""}{x.label} ({x.symbols.length})
-              </button>
-            ))}
-          </div>
-          <div className="text-faint text-[12px] mt-1.5">{symbols.length} companies picked. It only trades a market while that market is open.</div>
+          <div className="text-[14px] font-medium mb-1">2. Pick a strategy</div>
+          <div className="text-faint text-[12px] mb-2">Ranked by backtest on real daily prices: picked on {TESTED.pick}, then checked on {TESTED.check}, with all fees and taxes. Past results don't guarantee future ones.</div>
+          {!plays.length ? <Hint>No strategies tested for this market yet.</Hint> : (
+            <div className="grid grid-cols-2 gap-3">
+              {plays.map((p) => (
+                <button key={p.id} className="s-pick" data-on={play?.id === p.id} onClick={() => setPick(p.id)}>
+                  <div className="flex items-center gap-2">
+                    <span className="font-semibold text-[14.5px]">{p.emoji} {p.name}</span>
+                    <span className="ml-auto text-[11px] rounded-full px-2 py-0.5 border border-line2 text-dim">#{p.stats.rank}</span>
+                  </div>
+                  <div className="text-[13px] mt-1">{p.what}</div>
+                  <div className="text-dim text-[12px] mt-1">{p.why}</div>
+                  <ReportCard s={p.stats} />
+                </button>
+              ))}
+            </div>
+          )}
         </div>
         <div>
           <div className="text-[14px] font-medium mb-2">3. How careful should it be?</div>
@@ -213,17 +227,22 @@ function NewRobot({ onClose, onDone }: { onClose: () => void; onDone: () => void
         </div>
         <div>
           <div className="text-[14px] font-medium mb-2">4. Give it a name (optional)</div>
-          <input className="s-inp w-[320px]" placeholder={r.name} value={name} onChange={(e) => setName(e.target.value)} maxLength={60} />
+          <input className="s-inp w-[320px]" placeholder={play ? `${mk.short} ${play.name}` : ""} value={name} onChange={(e) => setName(e.target.value)} maxLength={60} />
         </div>
-        <div className="rounded-lg bg-panel2 p-3 text-[13px] text-dim">
-          Every hour, <b className="text-txt">{name.trim() || r.name}</b> checks {symbols.length} companies. When its rule fires it buys, risking about {c.risk}% of your money on that trade, and sets a safety net that sells if the price drops too far. It never holds more than {c.maxPos} companies at once and pauses itself if it loses more than 2% of your money in a day.
-        </div>
+        {play && (
+          <div className="rounded-lg bg-panel2 p-3 text-[13px] text-dim">
+            Once a day, after each close, <b className="text-txt">{name.trim() || `${mk.short} ${play.name}`}</b> checks {mk.symbols.length} {market === "crypto" ? "coins" : "stocks and funds"}.
+            When its rule fires it buys at the next open, risking about {c.risk}% of your money on that trade, with a wide safety net ({play.stop}× the normal daily move) underneath.
+            It holds up to {c.maxPos} at once and pauses itself if it loses more than 2% of your money in a day.
+          </div>
+        )}
         {err && <div className="text-down">{err}</div>}
         <div className="flex gap-2">
-          <button disabled={busy || !symbols.length} className="s-btn s-buy" onClick={create}>{busy ? "Starting…" : "▶ Create and turn on"}</button>
+          <button disabled={busy || !play} className="s-btn s-buy" onClick={create}>{busy ? "Starting…" : "▶ Create and turn on"}</button>
           <button className="s-btn" onClick={onClose}>Cancel</button>
         </div>
       </div>
     </SCard>
   );
 }
+

@@ -318,6 +318,20 @@ class NearHigh(Strategy):
         return _frame(df, (c >= hi * (1 - p["within"] / 100)) & (c > t), c < x, none, none,
                       ind.atr(df, int(p["atr_n"])), {"high_252": hi})
 
+
+class BuyHold(Strategy):
+    key = "buy_hold"
+    name = "Buy and Hold (crash stop)"
+    summary = "Buys and simply holds, like an index investor. Only the wide safety-net stop ever sells; it buys back next day."
+    entry_rules = "Long whenever not already holding."
+    exit_rules = "No signal exit: only the protective stop (set it wide, e.g. 8x ATR) can close the position."
+    indicators = ["ATR"]
+    params = [Param("atr_n", "ATR period", 20, 2, 100, 1)]
+
+    def compute(self, df, p):
+        none = pd.Series(False, index=df.index)
+        return _frame(df, pd.Series(True, index=df.index), none, none, none, ind.atr(df, int(p["atr_n"])), {})
+
 class CustomRules(Strategy):
     """Rules built in the Strategy Lab (any indicator, comparisons and crossovers)."""
     key = "custom"
@@ -341,7 +355,7 @@ class CustomRules(Strategy):
 
 STRATEGIES: dict[str, Strategy] = {s.key: s for s in (TrendFollowing(), Momentum(), MeanReversion(), Breakout(), TrendFilter(),
                                                        GoldenCross(), RSI2Pullback(), IBSReversion(), TSMomentum(), Squeeze(),
-                                                       NearHigh(), CustomRules())}
+                                                       NearHigh(), BuyHold(), CustomRules())}
 
 
 def compute(strategy_key: str, df: pd.DataFrame, params: dict, rules: dict | None = None) -> pd.DataFrame:

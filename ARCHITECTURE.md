@@ -266,3 +266,13 @@ worker loop (every 5 s) -> algo.runner.run_due_algos()
 - `positions.currency`, `positions.avg_fx`; `closed_positions.currency`; `executions.currency`, `fx_rate`, `taxes`, `fx_fee`;
   `accounts.fx_fee_bps`
 - New tables: `algorithms`, `algo_signals`, `algo_runs`, `algo_logs`
+
+## 12. Market playbooks (4 strategies per market)
+- Candidates live in `backend/app/algo/strategies.py` (daily-bar strategies: trend filter, golden cross, RSI-2, IBS,
+  time-series momentum, squeeze, 52-week high, buy-and-hold, plus the original four).
+- `scripts/playbook_backtest.py` backtests every candidate on each market basket with the app's own simulator, costs
+  (commission, stamp duty, STT/GST, FX fee) and data cleaning; `scripts/run_playbook.bat` runs it on Windows.
+- `scripts/make_playbook.py` applies fixed rules (profitable 2016-2022, positive Sharpe 2023-2026, best 4 by
+  2016-2022 Sharpe, one per family, weak fill-ins flagged) and writes `frontend/src/lib/playbook-stats.ts`.
+- Backtests convert the USD starting capital into the instrument's currency (pence / rupees) before simulating.
+- `market/providers.clean_bars` drops short glitch patches (~10x price errors) and clips impossible share wicks.

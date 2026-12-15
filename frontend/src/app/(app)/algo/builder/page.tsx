@@ -7,6 +7,7 @@ import { api } from "@/lib/api";
 import { usePoll } from "@/lib/hooks";
 import { AlgoControls, type AlgoT, type Catalog, LiveBanner, ParamFields, StatusPill, SymbolPicker } from "@/components/Algo";
 import { Empty, Panel } from "@/components/ui";
+import { MARKETS, findPlay } from "@/lib/playbook";
 
 const RISK_FIELDS: [string, string, string][] = [
   ["risk_per_trade_pct", "Risk per trade (% of equity)", "How much equity is lost if the stop is hit"],
@@ -34,6 +35,15 @@ function Builder() {
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
 
   useEffect(() => { if (cat && !Object.keys(risk).length) setRisk({ ...cat.risk_defaults }); }, [cat]); // eslint-disable-line
+  // ?preset=us-tf200 (from the Market playbooks): fill everything in from the tested setup
+  useEffect(() => {
+    const pl = findPlay(sp.get("preset"));
+    if (!pl || !cat || sp.get("id")) return;
+    const mk = MARKETS.find((m) => m.key === pl.market)!;
+    setName(`${mk.short} ${pl.name}`); setStrategy(pl.strategy); setParams({ ...pl.params }); setSymbols([...mk.symbols]);
+    setIntervalV("1d"); setDirection("long");
+    setRisk({ ...cat.risk_defaults, stop_type: "atr", stop_value: pl.stop, target_value: 0 });
+  }, [cat]); // eslint-disable-line
   useEffect(() => { if (accounts?.length && accountId === null) setAccountId(accounts[0].id); }, [accounts, accountId]);
   useEffect(() => {
     if (!editing) return;

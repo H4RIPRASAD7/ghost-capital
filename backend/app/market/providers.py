@@ -119,24 +119,29 @@ class YahooProvider:
 def clean_bars(bars: list[dict], symbol: str = "") -> list[dict]:
     """Repair known free-data glitches before anything uses the bars.
 
-    1. Isolated bad bars: one bar priced ~10x or ~1/10 of BOTH neighbours (an unadjusted split or a pence/pounds
-       mix-up on a single day) is dropped. A genuine move is never undone the very next bar.
+    1. Glitch patches: up to 5 bars priced ~10x or ~1/10 of the level before them, after which prices return to
+       that level (an unadjusted split or a pence/pounds mix-up for a few days), are dropped. Genuine crashes don't
+       undo themselves within a week.
     2. Impossible wicks on shares: a low more than 15% under the bar's open/close (or a high 15% over it) while the
        neighbouring bars show nothing similar is clipped to the body. Crypto keeps its wicks (they can be real).
     """
     n = len(bars)
     if n < 3:
         return bars
-    keep = []
-    for i, b in enumerate(bars):
-        prev_c = bars[i - 1]["close"] if i > 0 else None
-        next_c = bars[i + 1]["close"] if i < n - 1 else None
-        c = b["close"]
-        if prev_c and next_c and c > 0 and 0.7 < prev_c / next_c < 1.43:
-            ref = (prev_c + next_c) / 2
-            if c / ref < 0.35 or c / ref > 2.85:
-                continue  # isolated glitch bar
-        keep.append(dict(b))
+    drop: set[int] = set()
+    i = 1
+    while i < n:
+        ref = bars[i - 1]["close"]
+        c = bars[i]["close"]
+        if ref > 0 and c > 0 and (c / ref < 0.35 or c / ref > 2.85):
+            # a glitch patch: up to 5 bars at a ~10x different level, after which prices return to `ref`
+            for j in range(i + 1, min(i + 6, n)):
+                if 0.7 < bars[j]["close"] / ref < 1.43:
+                    drop.update(range(i, j))
+                    i = j
+                    break
+        i += 1
+    keep = [dict(b) for k, b in enumerate(bars) if k not in drop]
     if not symbol.upper().endswith("-USD"):
         for b in keep:
             lo_body, hi_body = min(b["open"], b["close"]), max(b["open"], b["close"])

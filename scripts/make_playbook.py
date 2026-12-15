@@ -6,7 +6,7 @@ Rules (fixed before looking at results):
   3. Rank eligible candidates by pick-period Sharpe; keep the best 4, at most one per family
      (e.g. the 100- and 200-day trend filters count as one family).
   4. If fewer than 4 qualify, fill up with the next best by pick-period Sharpe and mark them as weak.
-  5. Display order = average yearly return across both periods (most profitable first).
+  5. Display order = yearly return in the recent check period (most profitable first).
 """
 import json
 import sys
@@ -49,7 +49,7 @@ def main(path: str):
                 if (ok or weak) and fam not in fams and c not in chosen:
                     chosen.append({**c, "weak": not ok})
                     fams.add(fam)
-        chosen.sort(key=lambda c: (c["isCagr"] + c["cagr"]) / 2, reverse=True)
+        chosen.sort(key=lambda c: c["cagr"], reverse=True)
         for n, c in enumerate(chosen, 1):
             c["rank"] = n
         out[mk] = chosen

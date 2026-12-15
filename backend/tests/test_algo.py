@@ -215,6 +215,8 @@ def test_daily_strategies_produce_signals():
         sig = strat.compute(key, df, {})
         assert sig["long_entry"].sum() > 0 and sig["long_exit"].sum() > 0, key
         assert not sig["short_entry"].any(), key
+    hold = strat.compute("buy_hold", df, {})
+    assert hold["long_entry"].all() and not hold["long_exit"].any()
 
 
 def test_backtest_capital_is_converted_to_the_instrument_currency():

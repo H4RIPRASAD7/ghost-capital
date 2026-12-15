@@ -121,6 +121,9 @@ def test_clean_bars_repairs_free_data_glitches():
     assert out[3]["low"] == 100.0
     crypto = clean_bars(bars, "BTC-USD")
     assert next(b for b in crypto if b["time"] == 4)["low"] == 70.0  # crypto wicks are kept
+    patch = [dict(b) for b in bars[:2]] + [dict(b, close=12.0, open=12.0, high=12.5, low=11.5) for b in bars[2:5]] \
+        + [dict(bars[5], time=t) for t in (5, 6)]
+    assert [b["time"] for b in clean_bars(patch, "NIFTYBEES.NS")] == [0, 1, 5, 6]  # a 3-day glitch patch
     # a genuine, lasting drop is left alone
     real = [dict(b, close=100.0) for b in bars[:3]] + [dict(b, close=60.0, open=60.0, high=61.0, low=59.0) for b in bars[3:]]
     assert len(clean_bars(real, "X")) == 6
