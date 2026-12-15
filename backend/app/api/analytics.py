@@ -169,10 +169,11 @@ async def run_backtest(body: BacktestIn, db: Session = Depends(get_db), user: Us
     if not h["bars"]:
         raise HTTPException(503, f"no price history for {sym} at {interval} from the data provider")
     try:
-        res = await asyncio.to_thread(backtest.run, h["bars"], rules, inst.asset_class, eng.cost_model(acct))
+        res = await asyncio.to_thread(backtest.run, h["bars"], rules, inst.asset_class, eng.cost_model(acct),
+                                      inst.market_hours, inst.currency)
     except backtest.RuleError as e:
         raise HTTPException(400, str(e))
-    res["data"] = {"symbol": sym, "interval": interval, "source": h["source"], "bars": len(h["bars"]),
+    res["data"] = {"symbol": sym, "interval": interval, "source": h["source"], "bars": len(h["bars"]), "currency": inst.currency,
                    "from": h["bars"][0]["time"], "to": h["bars"][-1]["time"]}
     if body.strategy_id:
         s = _own_strategy(db, user, body.strategy_id)

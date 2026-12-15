@@ -315,6 +315,10 @@ async def tick_symbol(db: Session, algo: Algorithm, acct: Account, sym: str, now
         action = "ENTER_SHORT"
     if action is None:
         return
+    if not session_open(inst.market_hours, now):
+        # Wait for the open instead of recording a skipped signal: the same bar is acted on at the next session
+        # (daily strategies depend on this - their bars complete after the close).
+        return
     # Fetch prices BEFORE writing anything (the price cache writes through its own connection).
     marks, quotes, _ = await marks_for(db, acct, [sym])
     quote = quotes.get(sym)

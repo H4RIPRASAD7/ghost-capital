@@ -8,17 +8,20 @@ import { cmoney, useDisplayCcy } from "@/lib/ccy";
 import { ago, tone } from "@/lib/format";
 import type { Summary } from "@/lib/types";
 import type { AlgoT } from "@/components/Algo";
+import { splitRecent, RECENT_HOURS } from "@/lib/recent";
 import { CAREFUL, Hint, ROBOTS, ROBOT_MARKETS, SCard, localMoney, robotName, useNames } from "@/components/Simple";
 
 type Sig = { id: number; algo: string | null; symbol: string; action: string; price: number | null; status: string; reason: string | null; time: string };
 
 export default function Robots() {
   const { data: algos, reload } = usePoll<AlgoT[]>("/api/algo/algos", 15000);
-  const { data: sigs } = usePoll<Sig[]>("/api/algo/signals?limit=30", 20000);
+  const { data: sigs } = usePoll<Sig[]>("/api/algo/signals?limit=300", 20000);
   const { data: s } = usePoll<Summary>("/api/account/summary", 30000);
   const names = useNames();
   const [ccy] = useDisplayCcy();
   const [creating, setCreating] = useState(false);
+  const [showArchive, setShowArchive] = useState(false);
+  const { recent, archive } = splitRecent(sigs, (g) => g.time);
   const m = (v: number | null | undefined, sign = false) => cmoney(v, ccy, s?.fx, sign);
 
   return (
@@ -39,19 +42,33 @@ export default function Robots() {
       {algos?.map((a) => <RobotCard key={a.id} a={a} m={m} onDone={reload} />)}
       {algos && !algos.length && !creating && <SCard><Hint>You haven't made any robots yet. Press <b>+ New robot</b> to pick one.</Hint></SCard>}
 
-      <SCard title="What the robots have been doing">
-        {!sigs?.length && <Hint>Nothing yet. Robots only act when a market is open and their rule is triggered, so it can take a while.</Hint>}
-        <div className="divide-y divide-line">
-          {sigs?.map((g) => (
-            <div key={g.id} className="flex items-center gap-3 py-2.5">
-              <span>{g.status === "EXECUTED" ? (g.action.startsWith("ENTER") ? "🟢" : "🔴") : g.status === "REJECTED" ? "⚠️" : g.status === "PENDING" ? "⏳" : "💭"}</span>
-              <span className="flex-1">{sentence(g, names[g.symbol] || g.symbol)}</span>
-              <span className="text-faint text-[12px]">{g.algo} · {ago(g.time)}</span>
-            </div>
-          ))}
-        </div>
+      <SCard title="What the robots have been doing" right={<span className="text-faint text-[12px]">last {RECENT_HOURS} hours</span>}>
+        {!recent.length && <Hint>{sigs?.length ? `Nothing in the last ${RECENT_HOURS} hours. Older activity is in the archive below.` : "Nothing yet. Robots only act when a market is open and their rule is triggered, so it can take a while."}</Hint>}
+        <SignalList items={recent} names={names} />
+        {archive.length > 0 && (
+          <div className="mt-3 border-t border-line pt-3">
+            <button className="text-acc text-[13px]" onClick={() => setShowArchive(!showArchive)}>
+              {showArchive ? "▾ Hide archive" : `▸ Archive (${archive.length} older ${archive.length === 1 ? "item" : "items"})`}
+            </button>
+            {showArchive && <div className="mt-2 opacity-80"><SignalList items={archive} names={names} withDate /></div>}
+          </div>
+        )}
       </SCard>
       <p className="text-faint text-[12px]">Want all the details? The <Link href="/algo/overview" className="text-acc">Pro robot pages</Link> show every signal, log and backtest.</p>
+    </div>
+  );
+}
+
+function SignalList({ items, names, withDate = false }: { items: Sig[]; names: Record<string, string>; withDate?: boolean }) {
+  return (
+    <div className="divide-y divide-line">
+      {items.map((g) => (
+        <div key={g.id} className="flex items-center gap-3 py-2.5">
+          <span>{g.status === "EXECUTED" ? (g.action.startsWith("ENTER") ? "🟢" : "🔴") : g.status === "REJECTED" ? "⚠️" : g.status === "PENDING" ? "⏳" : "💭"}</span>
+          <span className="flex-1">{sentence(g, names[g.symbol] || g.symbol)}</span>
+          <span className="text-faint text-[12px]">{g.algo} · {withDate ? new Date(g.time).toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : ago(g.time)}</span>
+        </div>
+      ))}
     </div>
   );
 }

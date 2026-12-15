@@ -37,7 +37,7 @@ def test_strategies_never_look_ahead():
     for b in bars:  # add a trend so every strategy fires sometimes
         b["close"] += rng.normal(0, 2)
     df = ind.bars_to_frame(bars)
-    for key in ("trend", "momentum", "mean_reversion", "breakout"):
+    for key in [k for k in strat.STRATEGIES if k != "custom"]:
         full = strat.compute(key, df, {})
         for k in (150, 250, 399):
             part = strat.compute(key, df.iloc[:k], {})
@@ -186,3 +186,41 @@ def test_out_of_date_series_is_ignored(client, user, prices):
     prices.bars["BTC-USD"] = old
     client.post(f"/api/algo/algos/{aid}/run-now", headers=user)
     assert len(client.get(f"/api/algo/signals?algo_id={aid}", headers=user).json()) == 1
+
+
+def test_signal_waits_for_the_open_instead_of_being_lost(client, user, prices, monkeypatch):
+    """A bar that completes while the market is shut must still trade at the next open (daily strategies rely on it)."""
+    prices.prices["BTC-USD"] = D("115")
+    prices.bars["BTC-USD"] = hourly_bars()
+    aid = client.post("/api/algo/algos", json=ALGO, headers=user).json()["id"]
+    client.post(f"/api/algo/algos/{aid}/start", headers=user)
+    monkeypatch.setattr(runner, "session_open", lambda *_a, **_k: False)
+    client.post(f"/api/algo/algos/{aid}/run-now", headers=user)
+    assert client.get(f"/api/algo/signals?algo_id={aid}", headers=user).json() == []  # nothing recorded while shut
+    monkeypatch.setattr(runner, "session_open", lambda *_a, **_k: True)
+    client.post(f"/api/algo/algos/{aid}/run-now", headers=user)
+    sigs = client.get(f"/api/algo/signals?algo_id={aid}", headers=user).json()
+    assert len(sigs) == 1 and sigs[0]["status"] == "EXECUTED"
+
+
+def test_daily_strategies_produce_signals():
+    rng = np.random.default_rng(5)
+    px = 100 * np.exp(np.cumsum(rng.normal(0.0005, 0.015, 900)))
+    t0 = int(time.time()) - 901 * 86400
+    u = rng.uniform(0.001, 0.02, (900, 2))
+    bars = [{"time": t0 + i * 86400, "open": p * 0.998, "high": p * (1 + u[i, 0]), "low": p * (1 - u[i, 1]), "close": p,
+             "volume": 1e6} for i, p in enumerate(px)]
+    df = ind.bars_to_frame(bars)
+    for key in ("trend_filter", "golden_cross", "rsi2", "ibs", "ts_momentum", "squeeze", "near_high"):
+        sig = strat.compute(key, df, {})
+        assert sig["long_entry"].sum() > 0 and sig["long_exit"].sum() > 0, key
+        assert not sig["short_entry"].any(), key
+
+
+def test_backtest_capital_is_converted_to_the_instrument_currency():
+    """$100k must become ~£78k in pence for a London share, not 100,000 pence (£1,000)."""
+    from app.analytics import backtest as bt
+    gbp = bt.local_capital(100000, "GBp")
+    assert 5_000_000 < gbp < 12_000_000          # pence
+    assert 5_000_000 < bt.local_capital(100000, "INR") < 12_000_000  # rupees
+    assert bt.local_capital(100000, "USD") == 100000

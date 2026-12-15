@@ -109,3 +109,18 @@ def test_price_validation():
     with pytest.raises(core.OrderError):
         core.validate_prices("TRAILING_STOP", "SELL", D(100), None, None, D(1), D(1))
     core.validate_prices("STOP_LIMIT", "SELL", D(100), D(94), D(95), None, None)
+
+
+def test_clean_bars_repairs_free_data_glitches():
+    from app.market.providers import clean_bars
+    bars = [{"time": i, "open": 100.0, "high": 101.0, "low": 99.0, "close": 100.0, "volume": 1} for i in range(6)]
+    bars[2] = {"time": 2, "open": 10.0, "high": 10.2, "low": 9.9, "close": 10.1, "volume": 1}  # unadjusted split, one day
+    bars[4] = {"time": 4, "open": 100.0, "high": 101.0, "low": 70.0, "close": 100.5, "volume": 1}  # impossible wick
+    out = clean_bars(bars, "NIFTYBEES.NS")
+    assert [b["time"] for b in out] == [0, 1, 3, 4, 5]
+    assert out[3]["low"] == 100.0
+    crypto = clean_bars(bars, "BTC-USD")
+    assert next(b for b in crypto if b["time"] == 4)["low"] == 70.0  # crypto wicks are kept
+    # a genuine, lasting drop is left alone
+    real = [dict(b, close=100.0) for b in bars[:3]] + [dict(b, close=60.0, open=60.0, high=61.0, low=59.0) for b in bars[3:]]
+    assert len(clean_bars(real, "X")) == 6

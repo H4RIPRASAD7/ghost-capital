@@ -98,7 +98,23 @@ class Trade:
     pnl: float | None = None
 
 
-def run(bars: list[dict], rules: dict, asset_class: str = "equity", cm: core.CostModel | None = None) -> dict:
+_FALLBACK_USD_PER_UNIT = {"GBp": 0.0127, "GBP": 1.27, "INR": 0.0118, "EUR": 1.08}
+
+
+def local_capital(capital_usd: float, currency: str | None) -> float:
+    """Starting capital is entered in US dollars; simulations run in the instrument's own currency (pence for
+    London shares, rupees for NSE), so convert it first. Without this, $100,000 became 100,000 pence (£1,000) and
+    fixed commissions looked 75x too large."""
+    if not currency or currency == "USD":
+        return float(capital_usd)
+    from ..engine import fx
+    r = fx.try_rate(currency)
+    per = float(r) if r else _FALLBACK_USD_PER_UNIT.get(currency)
+    return float(capital_usd) / per if per else float(capital_usd)
+
+
+def run(bars: list[dict], rules: dict, asset_class: str = "equity", cm: core.CostModel | None = None,
+        market: str = "NYSE", currency: str = "USD") -> dict:
     """Strategy Lab entry point: rules -> signals -> simulate."""
     if len(bars) < 30:
         raise RuleError("not enough price history to backtest (need at least 30 bars)")
@@ -111,13 +127,14 @@ def run(bars: list[dict], rules: dict, asset_class: str = "equity", cm: core.Cos
     none = pd.Series(False, index=df.index)
     long_ = rules.get("direction", "long") == "long"
     cfg = {
-        "initial_capital": rules.get("initial_capital", 100000), "interval": rules.get("interval", "1d"),
+        "initial_capital": local_capital(rules.get("initial_capital", 100000), currency), "interval": rules.get("interval", "1d"),
         "sizing": rules.get("sizing") or {"mode": "pct_equity", "value": 100},
         "stop": {"type": "pct", "value": rules["stop_loss_pct"]} if rules.get("stop_loss_pct") else None,
         "target": {"type": "pct", "value": rules["take_profit_pct"]} if rules.get("take_profit_pct") else None,
     }
     return simulate(df, entry_sig if long_ else none, exit_sig if long_ else none,
-                    none if long_ else entry_sig, none if long_ else exit_sig, cfg, asset_class, cm)
+                    none if long_ else entry_sig, none if long_ else exit_sig, cfg, asset_class, cm,
+                    market=market, currency=currency)
 
 
 def simulate(df: pd.DataFrame, long_entry, long_exit, short_entry, short_exit, cfg: dict,

@@ -467,7 +467,8 @@ async def lab_backtest(body: LabIn, db: Session = Depends(get_db), user: User = 
     except ValueError as e:
         raise HTTPException(400, str(e))
     acct = db.scalar(select(Account).where(Account.user_id == user.id).order_by(Account.id))
-    cfg = {"initial_capital": body.initial_capital, "interval": body.interval,
+    capital = backtest.local_capital(body.initial_capital, inst.currency)  # USD in, instrument currency out
+    cfg = {"initial_capital": capital, "interval": body.interval,
            "sizing": {"mode": body.sizing_mode, "value": body.risk_per_trade_pct if body.sizing_mode == "risk_pct" else 100},
            "stop": {"type": body.stop_type, "value": body.stop_value} if body.stop_value else None,
            "target": {"type": body.target_type, "value": body.target_value} if body.target_value else None}
@@ -481,7 +482,7 @@ async def lab_backtest(body: LabIn, db: Session = Depends(get_db), user: User = 
         if bh["bars"]:
             b0 = bh["bars"][0]["close"]
             bench = {"symbol": body.benchmark.upper(),
-                     "curve": [{"time": b["time"], "value": body.initial_capital * b["close"] / b0} for b in bh["bars"]],
+                     "curve": [{"time": b["time"], "value": capital * b["close"] / b0} for b in bh["bars"]],
                      "return_pct": (bh["bars"][-1]["close"] / b0 - 1) * 100}
     res["benchmark"] = bench
     res["data"] = {"symbol": sym, "interval": body.interval, "source": h["source"], "currency": inst.currency,

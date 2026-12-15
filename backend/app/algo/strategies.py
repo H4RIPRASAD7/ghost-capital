@@ -180,6 +180,144 @@ class Breakout(Strategy):
         return _frame(df, le, c < xl, se, c > xh, atr, {"channel_high": hh, "channel_low": ll, "rvol": rv})
 
 
+
+# ---------------------------------------------------------------------------------------------
+# Daily-bar strategies with a long research record. All long-only, low turnover, designed for
+# 1d bars so trading costs (stamp duty, STT, FX) stay a small share of each move.
+# ---------------------------------------------------------------------------------------------
+
+class TrendFilter(Strategy):
+    key = "trend_filter"
+    name = "200-day Trend Filter"
+    summary = "Holds while price is above its long-term average and steps aside below it (classic market-timing rule)."
+    entry_rules = "Long while close > SMA(n) × (1 + band%)."
+    exit_rules = "Exit when close < SMA(n) × (1 − band%)."
+    indicators = ["SMA", "ATR"]
+    params = [Param("sma_n", "Average length", 200, 20, 400, 1), Param("band", "Band % (cuts whipsaw)", 1, 0, 10, 0.5),
+              Param("atr_n", "ATR period", 20, 2, 100, 1)]
+
+    def compute(self, df, p):
+        c = df["close"]
+        m = ind.sma(c, int(p["sma_n"]))
+        b = p["band"] / 100
+        none = pd.Series(False, index=df.index)
+        return _frame(df, c > m * (1 + b), c < m * (1 - b), none, none, ind.atr(df, int(p["atr_n"])), {"sma": m})
+
+
+class GoldenCross(Strategy):
+    key = "golden_cross"
+    name = "Golden Cross"
+    summary = "Long while the 50-day average is above the 200-day average; out after the 'death cross'."
+    entry_rules = "Long while SMA(fast) > SMA(slow) and close > SMA(slow)."
+    exit_rules = "Exit when SMA(fast) < SMA(slow)."
+    indicators = ["SMA", "ATR"]
+    params = [Param("fast", "Fast SMA", 50, 5, 200, 1), Param("slow", "Slow SMA", 200, 20, 400, 1),
+              Param("atr_n", "ATR period", 20, 2, 100, 1)]
+
+    def compute(self, df, p):
+        c = df["close"]
+        f, s = ind.sma(c, int(p["fast"])), ind.sma(c, int(p["slow"]))
+        none = pd.Series(False, index=df.index)
+        return _frame(df, (f > s) & (c > s), f < s, none, none, ind.atr(df, int(p["atr_n"])), {"fast_sma": f, "slow_sma": s})
+
+
+class RSI2Pullback(Strategy):
+    key = "rsi2"
+    name = "RSI-2 Pullback"
+    summary = "Buys short, sharp dips inside a long-term uptrend and sells into the bounce (Connors-style)."
+    entry_rules = "Long when close > SMA(trend) and RSI(2) ≤ entry level."
+    exit_rules = "Exit when close > SMA(exit) or RSI(2) ≥ exit level."
+    indicators = ["RSI(2)", "SMA", "ATR"]
+    params = [Param("trend_n", "Trend SMA", 200, 20, 400, 1), Param("rsi_n", "RSI period", 2, 2, 10, 1),
+              Param("entry", "Buy when RSI ≤", 10, 1, 40, 1), Param("exit_rsi", "Sell when RSI ≥", 70, 50, 95, 1),
+              Param("exit_sma", "Sell when close > SMA", 5, 2, 50, 1), Param("atr_n", "ATR period", 20, 2, 100, 1)]
+
+    def compute(self, df, p):
+        c = df["close"]
+        r, t, x = ind.rsi(c, int(p["rsi_n"])), ind.sma(c, int(p["trend_n"])), ind.sma(c, int(p["exit_sma"]))
+        none = pd.Series(False, index=df.index)
+        return _frame(df, (c > t) & (r <= p["entry"]), (c > x) | (r >= p["exit_rsi"]), none, none,
+                      ind.atr(df, int(p["atr_n"])), {"rsi2": r, "trend_sma": t})
+
+
+class IBSReversion(Strategy):
+    key = "ibs"
+    name = "Close-near-Low Reversion"
+    summary = "Buys days that close near their low in an uptrend (Internal Bar Strength) and sells the next strong close."
+    entry_rules = "Long when IBS = (close − low) / (high − low) ≤ entry and close > SMA(trend)."
+    exit_rules = "Exit when IBS ≥ exit level or close > yesterday's high."
+    indicators = ["IBS", "SMA", "ATR"]
+    params = [Param("entry", "Buy when IBS ≤", 0.2, 0.01, 0.5, 0.01), Param("exit", "Sell when IBS ≥", 0.8, 0.5, 0.99, 0.01),
+              Param("trend_n", "Trend SMA (0 = off)", 200, 0, 400, 1), Param("atr_n", "ATR period", 20, 2, 100, 1)]
+
+    def compute(self, df, p):
+        c, h, l = df["close"], df["high"], df["low"]
+        rng = (h - l).replace(0, np.nan)
+        ibs = (c - l) / rng
+        t = ind.sma(c, int(p["trend_n"])) if p["trend_n"] > 0 else None
+        up = (c > t) if t is not None else pd.Series(True, index=df.index)
+        none = pd.Series(False, index=df.index)
+        return _frame(df, (ibs <= p["entry"]) & up, (ibs >= p["exit"]) | (c > h.shift(1)), none, none,
+                      ind.atr(df, int(p["atr_n"])), {"ibs": ibs})
+
+
+class TSMomentum(Strategy):
+    key = "ts_momentum"
+    name = "Time-Series Momentum"
+    summary = "Owns the asset while its return over the lookback is positive (the 'trend is your friend' effect)."
+    entry_rules = "Long while the N-day return > min % and close > SMA(confirm)."
+    exit_rules = "Exit when the N-day return turns negative."
+    indicators = ["ROC", "SMA", "ATR"]
+    params = [Param("lookback", "Lookback (days)", 126, 20, 300, 1), Param("min_ret", "Min return %", 0, -20, 50, 0.5),
+              Param("confirm", "Confirm SMA (0 = off)", 50, 0, 300, 1), Param("atr_n", "ATR period", 20, 2, 100, 1)]
+
+    def compute(self, df, p):
+        c = df["close"]
+        ret = ind.roc(c, int(p["lookback"]))
+        conf = (c > ind.sma(c, int(p["confirm"]))) if p["confirm"] > 0 else pd.Series(True, index=df.index)
+        none = pd.Series(False, index=df.index)
+        return _frame(df, (ret > p["min_ret"]) & conf, ret < 0, none, none, ind.atr(df, int(p["atr_n"])), {"roc": ret})
+
+
+class Squeeze(Strategy):
+    key = "squeeze"
+    name = "Volatility Squeeze Breakout"
+    summary = "Waits for a quiet, tight range (narrow Bollinger Bands) and buys the break higher."
+    entry_rules = "Long when band width was in its lowest decile of the last N bars within the past 10 bars and close > upper band."
+    exit_rules = "Exit on a close below the middle band."
+    indicators = ["Bollinger Bands", "ATR"]
+    params = [Param("bb_n", "Band period", 20, 5, 100, 1), Param("bb_k", "Band width (σ)", 2, 1, 4, 0.1),
+              Param("lookback", "Squeeze lookback", 120, 30, 400, 1), Param("atr_n", "ATR period", 20, 2, 100, 1)]
+
+    def compute(self, df, p):
+        c = df["close"]
+        b = ind.bollinger(c, int(p["bb_n"]), p["bb_k"])
+        width = (b["upper"] - b["lower"]) / b["middle"]
+        low = width.rolling(int(p["lookback"])).quantile(0.1)
+        squeezed = (width <= low).rolling(10).max().fillna(0).astype(bool)
+        none = pd.Series(False, index=df.index)
+        return _frame(df, squeezed & (c > b["upper"]), c < b["middle"], none, none, ind.atr(df, int(p["atr_n"])),
+                      {"bb_width": width})
+
+
+class NearHigh(Strategy):
+    key = "near_high"
+    name = "52-Week High Momentum"
+    summary = "Buys leaders trading close to their 52-week high in an uptrend; exits when they lose the trend."
+    entry_rules = "Long when close ≥ (1 − within%) × 252-day high and close > SMA(trend)."
+    exit_rules = "Exit when close < SMA(exit)."
+    indicators = ["52-week high", "SMA", "ATR"]
+    params = [Param("within", "Within % of high", 5, 0.5, 25, 0.5), Param("trend_n", "Trend SMA", 200, 20, 400, 1),
+              Param("exit_n", "Exit SMA", 100, 10, 300, 1), Param("atr_n", "ATR period", 20, 2, 100, 1)]
+
+    def compute(self, df, p):
+        c = df["close"]
+        hi = df["high"].rolling(252, min_periods=200).max()
+        t, x = ind.sma(c, int(p["trend_n"])), ind.sma(c, int(p["exit_n"]))
+        none = pd.Series(False, index=df.index)
+        return _frame(df, (c >= hi * (1 - p["within"] / 100)) & (c > t), c < x, none, none,
+                      ind.atr(df, int(p["atr_n"])), {"high_252": hi})
+
 class CustomRules(Strategy):
     """Rules built in the Strategy Lab (any indicator, comparisons and crossovers)."""
     key = "custom"
@@ -201,7 +339,9 @@ class CustomRules(Strategy):
         return _frame(df, e, x, none, none, ind.atr(df, int(p["atr_n"])), {})
 
 
-STRATEGIES: dict[str, Strategy] = {s.key: s for s in (TrendFollowing(), Momentum(), MeanReversion(), Breakout(), CustomRules())}
+STRATEGIES: dict[str, Strategy] = {s.key: s for s in (TrendFollowing(), Momentum(), MeanReversion(), Breakout(), TrendFilter(),
+                                                       GoldenCross(), RSI2Pullback(), IBSReversion(), TSMomentum(), Squeeze(),
+                                                       NearHigh(), CustomRules())}
 
 
 def compute(strategy_key: str, df: pd.DataFrame, params: dict, rules: dict | None = None) -> pd.DataFrame:

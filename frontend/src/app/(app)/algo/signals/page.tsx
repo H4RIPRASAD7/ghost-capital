@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { usePoll } from "@/lib/hooks";
+import { RECENT_HOURS, splitRecent } from "@/lib/recent";
 import { dt } from "@/lib/format";
 import type { AlgoT } from "@/components/Algo";
 import { Empty, Panel } from "@/components/ui";
@@ -11,13 +12,16 @@ export default function Signals() {
   const [aid, setAid] = useState("");
   const [status, setStatus] = useState("");
   const { data } = usePoll<any[]>(`/api/algo/signals?limit=500${aid ? `&algo_id=${aid}` : ""}`, 10000);
-  const rows = (data || []).filter((s) => !status || s.status === status);
+  const [view, setView] = useState("recent");
+  const parts = splitRecent(data, (s) => s.time);
+  const rows = (view === "recent" ? parts.recent : parts.archive).filter((s) => !status || s.status === status);
   return (
     <div className="p-2">
-      <Panel title="Trading signals" bodyClass="overflow-auto" right={<span className="flex gap-2">
+      <Panel title={view === "recent" ? `Trading signals (last ${RECENT_HOURS} hours)` : "Trading signals archive"} bodyClass="overflow-auto" right={<span className="flex gap-2">
+        <select className="inp !py-0" value={view} onChange={(e) => setView(e.target.value)}><option value="recent">Last {RECENT_HOURS} hours</option><option value="archive">Archive (older)</option></select>
         <select className="inp !py-0" value={aid} onChange={(e) => setAid(e.target.value)}><option value="">All algorithms</option>{algos?.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>
         <select className="inp !py-0" value={status} onChange={(e) => setStatus(e.target.value)}><option value="">All outcomes</option><option>EXECUTED</option><option>SKIPPED</option><option>REJECTED</option></select></span>}>
-        {!data ? <Empty>Loading…</Empty> : !rows.length ? <Empty>No signals yet. Running algorithms record one here every time a closed bar triggers their entry or exit rules.</Empty> : (
+        {!data ? <Empty>Loading…</Empty> : !rows.length ? <Empty>{view === "recent" && parts.archive.length ? `Nothing in the last ${RECENT_HOURS} hours. ${parts.archive.length} older signals are in the archive.` : "No signals yet. Running algorithms record one here every time a closed bar triggers their entry or exit rules."}</Empty> : (
           <table className="tbl"><thead><tr><th>Recorded</th><th>Algorithm</th><th>Symbol</th><th>Signal</th><th>Bar close</th><th>Price</th><th>Outcome</th><th className="!text-left">Detail</th><th>Order</th></tr></thead>
             <tbody>{rows.map((s) => (
               <tr key={s.id}>
