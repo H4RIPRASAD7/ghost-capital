@@ -23,6 +23,11 @@ export default function Robots() {
   const [ccy] = useDisplayCcy();
   const [creating, setCreating] = useState(false);
   const [showArchive, setShowArchive] = useState(false);
+  const [showStopped, setShowStopped] = useState(false);
+  // "Inactive" = switched off and holding nothing. Those are tucked away; anything running, paused or still holding shows.
+  const isActive = (a: AlgoT) => a.status !== "STOPPED" || a.open_positions > 0;
+  const active = algos?.filter(isActive) || [];
+  const inactive = algos?.filter((a) => !isActive(a)) || [];
   const { recent, archive } = splitRecent(sigs, (g) => g.time);
   const m = (v: number | null | undefined, sign = false) => cmoney(v, ccy, s?.fx, sign);
 
@@ -41,8 +46,17 @@ export default function Robots() {
 
       {creating && <NewRobot onClose={() => setCreating(false)} onDone={() => { setCreating(false); reload(); }} />}
 
-      {algos?.map((a) => <RobotCard key={a.id} a={a} m={m} onDone={reload} />)}
-      {algos && !algos.length && !creating && <SCard><Hint>You haven't made any robots yet. Press <b>+ New robot</b> to pick one.</Hint></SCard>}
+      {active.map((a) => <RobotCard key={a.id} a={a} m={m} onDone={reload} />)}
+      {algos && !active.length && !creating && <SCard><Hint>{inactive.length ? "No robots are switched on right now." : "You haven't made any robots yet."} Press <b>+ New robot</b> to pick one.</Hint></SCard>}
+      {inactive.length > 0 && (
+        <div>
+          <button className="text-acc text-[13px]" onClick={() => setShowStopped(!showStopped)}>
+            {showStopped ? "▾ Hide robot archive" : `▸ Robot archive (${inactive.length} switched off)`}
+          </button>
+          {showStopped && <div className="mt-3 space-y-5 opacity-75">
+            <Hint>Robots you turned off that hold nothing. Their full history is kept, and you can turn any of them back on.</Hint>{inactive.map((a) => <RobotCard key={a.id} a={a} m={m} onDone={reload} />)}</div>}
+        </div>
+      )}
 
       <SCard title="What the robots have been doing" right={<span className="text-faint text-[12px]">last {RECENT_HOURS} hours</span>}>
         {!recent.length && <Hint>{sigs?.length ? `Nothing in the last ${RECENT_HOURS} hours. Older activity is in the archive below.` : "Nothing yet. Robots only act when a market is open and their rule is triggered, so it can take a while."}</Hint>}
@@ -120,7 +134,7 @@ function RobotCard({ a, m, onDone }: { a: AlgoT; m: (v: number | null | undefine
           <div className="flex items-center gap-3">
             <span className="text-[17px] font-semibold">{a.name}</span>
             <span className={`text-[12.5px] rounded-full px-2 py-0.5 border ${a.status === "RUNNING" ? "text-up border-up/40" : a.status === "PAUSED" ? "text-warn border-warn/40" : "text-dim border-line2"}`}>
-              {a.status === "RUNNING" ? "● Working" : a.status === "PAUSED" ? "Paused" : "Off"}
+              {a.status === "RUNNING" ? "● Working" : a.status === "PAUSED" ? "Paused" : a.open_positions > 0 ? "Off · winding down" : "Off"}
             </span>
           </div>
           <div className="text-dim text-[13px] mt-1">{label}{careful ? ` · ${careful}` : ""} · watching {a.symbols.length} · {every}</div>

@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+
 import Link from "next/link";
 import { usePoll } from "@/lib/hooks";
 import { ago, dt, money, tone } from "@/lib/format";
@@ -11,6 +13,10 @@ export default function Overview() {
   const { data: sigs } = usePoll<any[]>("/api/algo/signals?limit=12", 10000);
   const { data: logs } = usePoll<any[]>("/api/algo/logs?limit=12", 10000);
   const running = algos?.filter((a) => a.status === "RUNNING").length ?? 0;
+  const [view, setView] = useState<"active" | "archive">("active");
+  const isActive = (a: AlgoT) => a.status !== "STOPPED" || a.open_positions > 0; // archive = stopped and flat
+  const shown = (algos || []).filter((a) => (view === "active" ? isActive(a) : !isActive(a)));
+  const archived = (algos || []).filter((a) => !isActive(a)).length;
   const realized = algos?.reduce((s, a) => s + (a.realized_pnl || 0), 0) ?? 0;
   const unreal = algos?.reduce((s, a) => s + (a.unrealized_pnl || 0), 0) ?? 0;
   return (
@@ -26,10 +32,12 @@ export default function Overview() {
           <Stat label="Unrealised P&L (algos)" value={money(unreal, true)} cls={tone(unreal)} />
         </div>
       </Panel>
-      <Panel title="Algorithms" bodyClass="overflow-auto">
-        {!algos ? <Empty>Loading…</Empty> : !algos.length ? <Empty>No algorithms yet. <Link className="text-acc" href="/algo/library">Pick a strategy</Link> to create one.</Empty> : (
+      <Panel title={view === "active" ? "Algorithms" : "Algorithm archive (stopped, holding nothing)"} bodyClass="overflow-auto" right={
+        <select className="inp !py-0" value={view} onChange={(e) => setView(e.target.value as "active" | "archive")}>
+          <option value="active">Active</option><option value="archive">Archive ({archived})</option></select>}>
+        {!algos ? <Empty>Loading…</Empty> : !shown.length ? <Empty>{view === "archive" ? "Nothing archived. Stopped algorithms with no open positions move here." : <>No active algorithms. <Link className="text-acc" href="/algo/library">Pick a strategy</Link> to create one{archived ? `, or restart one from the archive (${archived})` : ""}.</>}</Empty> : (
           <table className="tbl"><thead><tr><th>Name</th><th>Status</th><th>Strategy</th><th>Instruments</th><th>Bars</th><th>Dir</th><th>Open</th><th>Trades</th><th>Realised</th><th>Unrealised</th><th>Last check</th><th className="!text-left">Controls</th></tr></thead>
-            <tbody>{algos.map((a) => (
+            <tbody>{shown.map((a) => (
               <tr key={a.id}>
                 <td><Link className="hover:text-acc font-semibold" href={`/algo/builder?id=${a.id}`}>{a.name}</Link></td>
                 <td title={a.status_reason || ""}><StatusPill s={a.status} /></td>
