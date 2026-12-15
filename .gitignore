@@ -10,3 +10,4 @@ frontend/tsconfig.tsbuildinfo
 backend/uploads/
 scripts/backend_restarts.log
 scripts/run.id
+backend/backups/

@@ -143,7 +143,7 @@ function RobotCard({ a, m, onDone }: { a: AlgoT; m: (v: number | null | undefine
           <div className="flex gap-8 mt-3">
             <div><div className="text-faint text-[12px]">Holding now</div><div className="num text-[16px]">{a.open_positions}</div></div>
             <div><div className="text-faint text-[12px]">Finished trades</div><div className="num text-[16px]">{a.closed_trades}</div></div>
-            <div><div className="text-faint text-[12px]">Profit so far</div><div className={`num text-[16px] ${tone(profit)}`}>{arrow(profit)}{m(profit, true)}</div></div>
+            <div><div className="text-faint text-[12px]">Profit so far</div><div className={`num text-[16px] ${tone(profit)}`}>{arrow(profit)}{m(Math.abs(profit))}</div></div>
             <div><div className="text-faint text-[12px]">Last check</div><div className="text-[14px]">{a.last_tick_at ? ago(a.last_tick_at) : "not yet"}</div></div>
           </div>
           {a.budget_usd ? (

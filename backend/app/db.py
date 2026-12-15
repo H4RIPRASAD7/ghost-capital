@@ -84,3 +84,29 @@ def backup_if_schema_changes(log=None) -> str | None:
     if log:
         log.info("schema change (%s): backed up database to %s", ", ".join(changes), dst_path)
     return dst_path
+
+
+def daily_backup(keep: int = 14, log=None) -> str | None:
+    """Once a day, copy the SQLite database to backend/backups/ (consistent copy via the backup API) and keep
+    only the newest `keep` copies. Returns the new file, or None if today's copy already exists."""
+    if not settings.database_url.startswith("sqlite"):
+        return None
+    import sqlite3
+    from datetime import datetime
+    from pathlib import Path
+    src_path = Path(engine.url.database).resolve()
+    folder = src_path.parent / "backups"
+    folder.mkdir(exist_ok=True)
+    dst = folder / f"{src_path.stem}-{datetime.now():%Y-%m-%d}.db"
+    if dst.exists():
+        return None
+    src, out = sqlite3.connect(str(src_path)), sqlite3.connect(str(dst))
+    with out:
+        src.backup(out)
+    src.close()
+    out.close()
+    for old in sorted(folder.glob(f"{src_path.stem}-*.db"))[:-keep]:
+        old.unlink(missing_ok=True)
+    if log:
+        log.info("daily backup written to %s", dst)
+    return str(dst)

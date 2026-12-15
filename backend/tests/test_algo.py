@@ -250,3 +250,18 @@ def test_daily_robots_keep_running_after_restart(client, user, prices):
     runner.pause_on_restart()
     st = {a["id"]: a["status"] for a in client.get("/api/algo/algos", headers=user).json()}
     assert st[hourly] == "PAUSED" and st[daily] == "RUNNING"
+
+
+def test_flatten_while_market_closed_waits_for_the_open(client, user, prices, monkeypatch):
+    prices.prices["BTC-USD"] = D("115")
+    prices.bars["BTC-USD"] = hourly_bars()
+    aid = client.post("/api/algo/algos", json=ALGO, headers=user).json()["id"]
+    client.post(f"/api/algo/algos/{aid}/start", headers=user)
+    client.post(f"/api/algo/algos/{aid}/run-now", headers=user)
+    import app.engine.service as svc
+    monkeypatch.setattr(runner, "session_open", lambda *_a, **_k: False)
+    monkeypatch.setattr(svc, "session_open", lambda *_a, **_k: False)
+    client.post(f"/api/algo/algos/{aid}/stop", json={"cancel_orders": True, "flatten": True}, headers=user)
+    open_orders = client.get("/api/orders?status=open", headers=user).json()
+    assert len(open_orders) == 1 and open_orders[0]["order_type"] == "LIMIT" and open_orders[0]["side"] == "SELL"
+    assert open_orders[0]["source"] == "ALGO"

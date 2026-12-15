@@ -40,7 +40,7 @@ export default function SimpleHome() {
             <div className="flex gap-8 ml-auto">
               <Tile label="Cash ready to spend" value={m(s.buying_power)} />
               <Tile label="Invested in companies & crypto" value={m(s.long_value)} />
-              <Tile label="Today" value={s.daily_pnl === null ? "—" : arrow(s.daily_pnl) + m(s.daily_pnl, true)} cls={tone(s.daily_pnl)} />
+              <Tile label="Today" value={s.daily_pnl === null ? "—" : arrow(s.daily_pnl) + m(Math.abs(s.daily_pnl))} cls={tone(s.daily_pnl)} />
             </div>
           </div>
         )}
@@ -69,7 +69,7 @@ export default function SimpleHome() {
                   <div className="flex justify-between"><span className="font-semibold">{a.name}</span>
                     <span className={`text-[12px] ${a.status === "RUNNING" ? "text-up" : a.status === "PAUSED" ? "text-warn" : "text-dim"}`}>{a.status === "RUNNING" ? "Working" : a.status === "PAUSED" ? "Paused" : "Off · winding down"}</span></div>
                   <div className="text-dim text-[12.5px] mt-1">Watching {a.symbols.length} · holds {a.open_positions} · {a.closed_trades} finished trade{a.closed_trades === 1 ? "" : "s"}</div>
-                  <div className={`text-[13px] mt-0.5 ${tone(a.realized_pnl + (a.unrealized_pnl || 0))}`}>Profit so far: {arrow(a.realized_pnl + (a.unrealized_pnl || 0))}{m(a.realized_pnl + (a.unrealized_pnl || 0), true)}</div>
+                  <div className={`text-[13px] mt-0.5 ${tone(a.realized_pnl + (a.unrealized_pnl || 0))}`}>Profit so far: {arrow(a.realized_pnl + (a.unrealized_pnl || 0))}{m(Math.abs(a.realized_pnl + (a.unrealized_pnl || 0)))}</div>
                 </div>
               ))}
             </div>

@@ -127,3 +127,21 @@ def test_clean_bars_repairs_free_data_glitches():
     # a genuine, lasting drop is left alone
     real = [dict(b, close=100.0) for b in bars[:3]] + [dict(b, close=60.0, open=60.0, high=61.0, low=59.0) for b in bars[3:]]
     assert len(clean_bars(real, "X")) == 6
+
+
+def test_daily_backup_keeps_the_newest_copies(tmp_path, monkeypatch):
+    import sqlite3
+    from app import db as dbmod
+    src = tmp_path / "paper_terminal.db"
+    sqlite3.connect(src).execute("create table t (x int)")
+    from sqlalchemy import create_engine
+    monkeypatch.setattr(dbmod, "engine", create_engine(f"sqlite:///{src}"))
+    monkeypatch.setattr(dbmod.settings, "database_url", f"sqlite:///{src}")
+    folder = tmp_path / "backups"
+    folder.mkdir()
+    for d in range(1, 20):  # 19 older copies
+        (folder / f"paper_terminal-2026-01-{d:02d}.db").write_text("x")
+    out = dbmod.daily_backup(keep=14)
+    assert out and out.endswith(".db")
+    assert len(list(folder.glob("paper_terminal-*.db"))) == 14
+    assert dbmod.daily_backup(keep=14) is None  # already done today

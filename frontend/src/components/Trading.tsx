@@ -155,9 +155,9 @@ export function PositionsTable({ summary, onAction }: { summary?: Summary | null
           <td className="num">{localPx(p.avg_price, p.currency, p.avg_price < 1 ? 6 : 2)}</td>
           <td className="num">{localPx(p.mark, p.currency, (p.mark ?? 2) < 1 ? 6 : 2)}</td>
           <td className="num">{money(p.market_value)}</td>
-          <td className={`num ${tone(p.unrealized_pnl)}`}>{arrow(p.unrealized_pnl)}{money(p.unrealized_pnl, true)}</td>
+          <td className={`num ${tone(p.unrealized_pnl)}`}>{arrow(p.unrealized_pnl)}{money(p.unrealized_pnl == null ? p.unrealized_pnl : Math.abs(p.unrealized_pnl))}</td>
           <td className={`num ${tone(p.unrealized_pct)}`}>{pct(p.unrealized_pct)}</td>
-          <td className={`num ${tone(p.day_change_value)}`}>{arrow(p.day_change_value)}{money(p.day_change_value, true)}</td>
+          <td className={`num ${tone(p.day_change_value)}`}>{arrow(p.day_change_value)}{money(p.day_change_value == null ? p.day_change_value : Math.abs(p.day_change_value))}</td>
           <td className="num text-dim">{p.weight_pct != null ? p.weight_pct.toFixed(1) + "%" : "—"}</td>
           <td><StatusBadge status={p.quote_status} asOf={p.quote_as_of} /></td>
           <td><button className="text-dim hover:text-warn" onClick={() => close(p.symbol, p.quantity)}>Close</button></td>

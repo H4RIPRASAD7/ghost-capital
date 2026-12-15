@@ -64,6 +64,7 @@ async def check_risk_limits():
 async def run_forever():
     from .algo.runner import pause_on_restart
     from .api.research import refresh_screener
+    from .db import daily_backup
     pause_on_restart()
     from .models import ScreenerRow
     last_snap = 0.0
@@ -71,6 +72,7 @@ async def run_forever():
         empty = db.scalar(select(ScreenerRow.id).limit(1)) is None
     # first screener build ~1 minute after start if empty, then every 6 hours
     next_screen = time.monotonic() + (60 if empty else 6 * 3600)
+    next_backup = time.monotonic() + 30
     while True:
         try:
             await tick_orders()
@@ -79,6 +81,9 @@ async def run_forever():
                 await take_snapshots()
                 await check_risk_limits()
                 last_snap = time.monotonic()
+            if time.monotonic() > next_backup:
+                await asyncio.to_thread(daily_backup, 14, log)  # no-op if today's copy exists
+                next_backup = time.monotonic() + 3600
             if time.monotonic() > next_screen:
                 asyncio.create_task(refresh_screener())
                 next_screen = time.monotonic() + 6 * 3600

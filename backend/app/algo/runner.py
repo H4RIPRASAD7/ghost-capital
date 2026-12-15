@@ -224,9 +224,15 @@ async def flatten_algo(db: Session, algo: Algorithm, reason: str) -> list[dict]:
         if qty <= 0:
             continue
         marks, quotes, _ = await marks_for(db, acct, [inst.symbol])
-        o = eng.place_order(db, acct, inst, quotes.get(inst.symbol), {
-            "side": "SELL" if b["qty"] > 0 else "BUY", "order_type": "MARKET", "quantity": str(qty),
-            "time_in_force": "GTC", "strategy_tag": algo.name, "source": "ALGO", "algo_id": algo.id}, marks)
+        q = quotes.get(inst.symbol)
+        side = "SELL" if b["qty"] > 0 else "BUY"
+        req = {"side": side, "order_type": "MARKET", "quantity": str(qty), "time_in_force": "GTC",
+               "strategy_tag": algo.name, "source": "ALGO", "algo_id": algo.id}
+        if not session_open(inst.market_hours, datetime.now(timezone.utc)) and q is not None and q.last:
+            # Market shut: rest a limit order that fills at the next open, unless the price gaps more than 2% against us.
+            req["order_type"] = "LIMIT"
+            req["limit_price"] = str((q.last * (Decimal("0.98") if side == "SELL" else Decimal("1.02"))).quantize(Decimal("0.01")))
+        o = eng.place_order(db, acct, inst, q, req, marks)
         write_log(db, algo, algo.user_id, "warn", "FLATTEN", f"{reason}: {o.side} {qty} {inst.symbol} -> {o.status}"
                   + (f" ({o.reject_reason})" if o.reject_reason else ""), inst.symbol, {"order_id": o.id})
         out.append({"symbol": inst.symbol, "order_id": o.id, "status": o.status, "reason": o.reject_reason})

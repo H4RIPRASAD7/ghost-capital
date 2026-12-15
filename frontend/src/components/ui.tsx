@@ -30,7 +30,8 @@ export function Stat({ label, value, sub, cls = "" }: { label: string; value: Re
     <div className="px-3 py-2 border-r border-line last:border-r-0 min-w-0">
       <div className="lbl truncate">{label}</div>
       <div className={`num text-[15px] mt-0.5 truncate ${cls}`}>
-        {/text-up/.test(cls) && <span className="text-[11px] mr-1">▲</span>}{/text-down/.test(cls) && <span className="text-[11px] mr-1">▼</span>}{value}</div>
+        {/text-up/.test(cls) && <span className="text-[11px] mr-1">▲</span>}{/text-down/.test(cls) && <span className="text-[11px] mr-1">▼</span>}
+        {/text-(up|down)/.test(cls) && typeof value === "string" ? value.replace(/^[+\-−]\s?/, "") : value}</div>
       {sub !== undefined && <div className="num text-[12px] text-dim truncate">{sub}</div>}
     </div>
   );
