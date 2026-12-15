@@ -68,6 +68,8 @@ function plainSkip(r: string | null): string {
   if (!r) return "no reason given";
   if (r.includes("market closed")) return "the market was closed";
   if (r.includes("max positions")) return "it already holds as many companies as it's allowed";
+  if (r.includes("not enough free cash")) return "there wasn't enough spare cash left";
+  if (r.includes("waiting for fresh data") || r.includes("older than")) return "the price feed was running late";
   if (r.includes("manual")) return "you already own it yourself, so the robot leaves it alone";
   if (r.includes("still working")) return "it's still waiting on an earlier order";
   if (r.includes("another algorithm")) return "another robot already owns it";
@@ -149,7 +151,7 @@ function NewRobot({ onClose, onDone }: { onClose: () => void; onDone: () => void
     try {
       const a = await api<AlgoT>("/api/algo/algos", { method: "POST", body: {
         name: name.trim() || r.name, strategy: type, params: {}, symbols, interval: "1h", direction: "long",
-        risk: { risk_per_trade_pct: c.risk, max_positions: c.maxPos } } });
+        risk: { risk_per_trade_pct: c.risk, max_positions: c.maxPos, max_order_pct: c.maxOrder } } });
       await api(`/api/algo/algos/${a.id}/start`, { method: "POST" });
       onDone();
     } catch (e: any) { setErr(e.message); setBusy(false); }

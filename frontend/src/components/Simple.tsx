@@ -31,10 +31,10 @@ export const ROBOTS: { key: string; name: string; emoji: string; what: string; w
     when: "Trades rarely, but goes for big moves." },
 ];
 
-export const CAREFUL: { key: string; label: string; risk: number; maxPos: number; text: string }[] = [
-  { key: "careful", label: "Careful", risk: 0.5, maxPos: 3, text: "Risks about 0.5% of your money per trade, holds up to 3 companies" },
-  { key: "normal", label: "Normal", risk: 1, maxPos: 5, text: "Risks about 1% per trade, holds up to 5 companies" },
-  { key: "bold", label: "Bold", risk: 2, maxPos: 8, text: "Risks about 2% per trade, holds up to 8 companies" },
+export const CAREFUL: { key: string; label: string; risk: number; maxPos: number; maxOrder: number; text: string }[] = [
+  { key: "careful", label: "Careful", risk: 0.5, maxPos: 3, maxOrder: 25, text: "Risks about 0.5% of your money per trade, holds up to 3 companies, up to 25% of your money in each" },
+  { key: "normal", label: "Normal", risk: 1, maxPos: 5, maxOrder: 18, text: "Risks about 1% per trade, holds up to 5 companies, up to 18% in each" },
+  { key: "bold", label: "Bold", risk: 2, maxPos: 8, maxOrder: 11, text: "Risks about 2% per trade, holds up to 8 companies, up to 11% in each" },
 ];
 
 export function robotName(strategy: string): string {

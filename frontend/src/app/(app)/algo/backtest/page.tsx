@@ -18,7 +18,7 @@ function Lab() {
   const [f, setF] = useState<any>({
     symbol: sp.get("symbol") || "SPY", strategy: sp.get("strategy") || "trend", params: {}, direction: "long", interval: "1d",
     start: iso(new Date(today.getTime() - 3 * 365 * 86400e3)), end: iso(today), initial_capital: 100000,
-    sizing_mode: "risk_pct", risk_per_trade_pct: 1, stop_type: "atr", stop_value: 2, target_type: "r", target_value: 2, benchmark: "SPY",
+    sizing_mode: "risk_pct", risk_per_trade_pct: 1, stop_type: "atr", stop_value: 3, target_type: "r", target_value: 2, benchmark: "SPY",
   });
   const [res, setRes] = useState<any>(null);
   const [err, setErr] = useState<string | null>(null);

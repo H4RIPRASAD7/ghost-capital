@@ -155,3 +155,34 @@ def test_scanner_and_lab_backtest(client, user, prices):
     assert res["data"]["warmup_bars"] > 0 and "HISTORICAL" in res["mode"]
     assert res["stats"]["bars"] == res["data"]["bars"] and res["benchmark"]["symbol"] == "SPY"
     assert res["equity_curve"][0]["value"] == pytest.approx(100000)
+
+
+def test_not_enough_cash_is_skipped_without_an_order(client, user, prices):
+    """A signal the account can't afford is skipped quietly: no rejected order row is created."""
+    prices.prices["BTC-USD"] = D("115")
+    prices.bars["BTC-USD"] = hourly_bars()
+    # an order sized at 100% of equity can't be paid for once fees are added
+    cfg = {**ALGO, "risk": {"risk_per_trade_pct": 10, "stop_type": "pct", "stop_value": 0.5, "max_order_pct": 100}}
+    aid = client.post("/api/algo/algos", json=cfg, headers=user).json()["id"]
+    client.post(f"/api/algo/algos/{aid}/start", headers=user)
+    client.post(f"/api/algo/algos/{aid}/run-now", headers=user)
+    sig = client.get(f"/api/algo/signals?algo_id={aid}", headers=user).json()[0]
+    assert sig["status"] == "SKIPPED" and "not enough free cash" in sig["reason"], sig["reason"]
+    assert [o for o in client.get("/api/orders", headers=user).json() if o["source"] == "ALGO"] == []
+
+
+def test_out_of_date_series_is_ignored(client, user, prices):
+    """If the feed returns a series older than a bar the algo already acted on, nothing happens."""
+    prices.prices["BTC-USD"] = D("115")
+    prices.bars["BTC-USD"] = hourly_bars()
+    aid = client.post("/api/algo/algos", json=ALGO, headers=user).json()["id"]
+    client.post(f"/api/algo/algos/{aid}/start", headers=user)
+    client.post(f"/api/algo/algos/{aid}/run-now", headers=user)
+    assert len(client.get(f"/api/algo/signals?algo_id={aid}", headers=user).json()) == 1
+    # the provider now serves a stale copy that ends 3 days earlier, with a different "signal" on its last bar
+    old = hourly_bars(seed=11)
+    for b in old:
+        b["time"] -= 3 * 86400
+    prices.bars["BTC-USD"] = old
+    client.post(f"/api/algo/algos/{aid}/run-now", headers=user)
+    assert len(client.get(f"/api/algo/signals?algo_id={aid}", headers=user).json()) == 1

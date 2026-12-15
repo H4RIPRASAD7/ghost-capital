@@ -16,7 +16,7 @@ from datetime import datetime, time, timezone
 from decimal import Decimal
 
 import pandas as pd
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -40,7 +40,7 @@ POLL_SECONDS = {"15m": 60, "30m": 60, "1h": 120, "4h": 300, "1d": 600}
 MIN_BARS = 60
 DEFAULT_RISK = {
     "risk_per_trade_pct": 1.0,   # % of account equity risked between entry and stop
-    "stop_type": "atr", "stop_value": 2.0,       # atr multiple or pct
+    "stop_type": "atr", "stop_value": 3.0,       # atr multiple or pct (3x ATR keeps normal noise from stopping out)
     "target_type": "r", "target_value": 2.0,     # R multiple or pct (0 = no target)
     "max_positions": 5,          # open symbols at once for this algo
     "max_daily_loss_pct": 2.0,   # auto-pause when this algo loses this much of equity today
@@ -289,9 +289,20 @@ async def tick_symbol(db: Session, algo: Algorithm, acct: Account, sym: str, now
     df = closed_frame(hist["bars"], algo.interval, now)
     if len(df) < MIN_BARS:
         return _once(db, algo, sym, "NO_DATA", f"only {len(df)} closed {algo.interval} bars available (need {MIN_BARS})")
+    bar_time = int(df["time"].iloc[-1])
+    # Ignore data that is older than what this algo has already acted on for the symbol (a provider can
+    # occasionally return an out-of-date series), and bars that are simply too old to trade on.
+    last_seen = db.scalar(select(func.max(AlgoSignal.bar_time)).where(AlgoSignal.algo_id == algo.id,
+                                                                      AlgoSignal.symbol == sym))
+    if last_seen is not None and bar_time < last_seen:
+        return _once(db, algo, sym, "STALE_DATA", "price data came back older than the last bar already used; ignored")
+    age = now.timestamp() - (bar_time + INTERVAL_SECONDS[algo.interval])
+    if session_open(inst.market_hours, now) and age > 3 * INTERVAL_SECONDS[algo.interval] + 900:
+        # the market is trading but the newest completed bar is hours old: the feed is lagging, so wait
+        return _once(db, algo, sym, "STALE_DATA", f"newest completed {algo.interval} bar is {age / 3600:.1f}h old "
+                                                   "while the market is open; waiting for fresh data")
     sig = compute_signals(db, algo, df)
     row = sig.iloc[-1]
-    bar_time = int(df["time"].iloc[-1])
     held = algo_book(db, algo.id)["positions"].get(inst.id, {}).get("qty", D0)
     action = None
     if held > 0 and row["long_exit"]:
@@ -388,6 +399,12 @@ async def _enter(db, algo, acct, inst, quote, marks, sig, action, s, skip):
     qty = core.round_qty(min(qty, cap), inst.asset_class)
     if qty <= 0:
         return skip("position size rounds to zero (raise risk per trade or max order %)")
+    if not acct.margin_enabled:
+        state = eng.account_state(db, acct, marks)[0]
+        cash_free = core.buying_power(state, False, eng.reserved_notional(db, acct, marks))
+        # ~1% headroom covers spread, commission, stamp duty / Indian taxes and the FX fee
+        if qty * px * rate * Decimal("1.01") > cash_free:
+            return skip(f"not enough free cash (needs ~${qty * px * rate:,.0f}, ${cash_free:,.0f} free)")
     q4 = Decimal("0.0001")
     stop = (px - d * dist).quantize(q4)
     target = None

@@ -99,6 +99,12 @@ function Builder() {
                   {RISK_FIELDS.map(([k, l, h]) => <label key={k} title={h}><div className="lbl mb-1 truncate">{l}</div>
                     <input className="inp w-full num" type="number" step="0.1" value={risk[k] ?? ""} onChange={(e) => setRisk({ ...risk, [k]: Number(e.target.value) })} /></label>)}
                 </div>
+                {(interval === "15m" || interval === "30m") && (
+                  <div className="text-warn text-[11.5px] border border-warn/30 px-2 py-1.5">
+                    Short bars are noisy: stops sit close to the price and get hit by normal wobble, and fees add up over many trades.
+                    1h or slower usually works better{symbols.some((x) => x.endsWith("-USD")) ? ", especially for crypto" : ""}.
+                  </div>
+                )}
                 <label className="flex items-center gap-2 text-dim"><input type="checkbox" checked={!!risk.allow_manual_overlap} onChange={(e) => setRisk({ ...risk, allow_manual_overlap: e.target.checked })} />
                   Allow this algo to trade symbols I also hold or trade manually (they then share one position)</label>
               </fieldset>
