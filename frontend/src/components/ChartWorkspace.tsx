@@ -8,6 +8,7 @@ import {
 import { api } from "@/lib/api";
 import type { Bar } from "@/lib/types";
 import { StatusBadge } from "./ui";
+import { chartColors, useTheme } from "@/lib/theme";
 
 const INTERVALS = ["1m", "5m", "15m", "30m", "1h", "4h", "1d", "1w", "1M"] as const;
 const TYPES = ["candles", "ohlc", "line", "area"] as const;
@@ -87,20 +88,22 @@ export default function ChartWorkspace({ symbol, tall = false }: { symbol: strin
   }, [bars]);
 
   // ---------- render chart ----------
+  const [theme] = useTheme();
   const modeRef = useRef(mode); modeRef.current = mode;
   const pendRef = useRef(pending); pendRef.current = pending;
 
   useEffect(() => {
     if (!host.current) return;
     chartRef.current?.remove();
+    const cc = chartColors();
     const chart = createChart(host.current, {
       autoSize: true,
-      layout: { background: { type: ColorType.Solid, color: "#0d1117" }, textColor: "#8592a3", fontSize: 11,
-        fontFamily: "JetBrains Mono, Consolas, monospace", panes: { separatorColor: "#1f2733", enableResize: true } },
-      grid: { vertLines: { color: "#141a22" }, horzLines: { color: "#141a22" } },
+      layout: { background: { type: ColorType.Solid, color: cc.bg }, textColor: cc.text, fontSize: 11,
+        fontFamily: "JetBrains Mono, Consolas, monospace", panes: { separatorColor: cc.border, enableResize: true } },
+      grid: { vertLines: { color: cc.grid }, horzLines: { color: cc.grid } },
       crosshair: { mode: CrosshairMode.Normal },
-      rightPriceScale: { borderColor: "#1f2733" },
-      timeScale: { borderColor: "#1f2733", timeVisible: !["1d", "1w", "1M"].includes(layout.interval), secondsVisible: false },
+      rightPriceScale: { borderColor: cc.border },
+      timeScale: { borderColor: cc.border, timeVisible: !["1d", "1w", "1M"].includes(layout.interval), secondsVisible: false },
     });
     chartRef.current = chart;
     if (!bars.length) return;
@@ -190,7 +193,7 @@ export default function ChartWorkspace({ symbol, tall = false }: { symbol: strin
     });
     chart.timeScale().fitContent();
     return () => { chart.remove(); chartRef.current = null; };
-  }, [bars, ind, layout.ctype, layout.volume, layout.drawings, layout.interval, compare, cmpBars, fills, snap, symbol]);
+  }, [bars, ind, layout.ctype, layout.volume, layout.drawings, layout.interval, compare, cmpBars, fills, snap, symbol, theme]);
 
   const toggleInd = (n: string) => setLayout((L) => ({ ...L, inds: L.inds.includes(n) ? L.inds.filter((x) => x !== n) : [...L.inds, n] }));
   const save = async () => {

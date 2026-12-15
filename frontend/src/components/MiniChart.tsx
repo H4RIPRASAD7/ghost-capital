@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { AreaSeries, ColorType, LineSeries, createChart, type UTCTimestamp } from "lightweight-charts";
+import { chartColors, useTheme } from "@/lib/theme";
 
 export type Pt = { time: number; value: number };
 
@@ -9,13 +10,15 @@ export type Pt = { time: number; value: number };
 export default function MiniChart({ series, height = 220, area = false, pct = false }:
   { series: { name: string; color: string; data: Pt[] }[]; height?: number; area?: boolean; pct?: boolean }) {
   const host = useRef<HTMLDivElement>(null);
+  const [theme] = useTheme();
   useEffect(() => {
     if (!host.current) return;
+    const c = chartColors();
     const chart = createChart(host.current, {
       autoSize: true,
-      layout: { background: { type: ColorType.Solid, color: "#0d1117" }, textColor: "#8592a3", fontSize: 10.5 },
-      grid: { vertLines: { color: "#141a22" }, horzLines: { color: "#141a22" } },
-      rightPriceScale: { borderColor: "#1f2733" }, timeScale: { borderColor: "#1f2733" },
+      layout: { background: { type: ColorType.Solid, color: c.bg }, textColor: c.text, fontSize: 10.5 },
+      grid: { vertLines: { color: c.grid }, horzLines: { color: c.grid } },
+      rightPriceScale: { borderColor: c.border }, timeScale: { borderColor: c.border },
     });
     const fmt = pct ? { type: "custom" as const, formatter: (v: number) => v.toFixed(2) + "%" } : undefined;
     series.forEach((s, i) => {
@@ -28,7 +31,7 @@ export default function MiniChart({ series, height = 220, area = false, pct = fa
     });
     chart.timeScale().fitContent();
     return () => chart.remove();
-  }, [series, area, pct]);
+  }, [series, area, pct, theme]);
   return <div ref={host} style={{ height }} />;
 }
 

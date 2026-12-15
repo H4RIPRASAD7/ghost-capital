@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { api, setToken } from "@/lib/api";
 import WolfLogo from "@/components/WolfLogo";
+import Icon from "@/components/Icon";
 
 export default function Login() {
   const [mode, setMode] = useState<"login" | "register">("login");
@@ -26,27 +27,53 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center">
-      <form onSubmit={submit} className="panel w-[360px]">
-        <div className="panel-h"><span className="flex items-center gap-2"><WolfLogo size={22} /> Ghost Capital</span><span className="text-warn num">PRACTICE MONEY</span></div>
-        <div className="p-4 space-y-3">
-          <div className="flex border-b border-line">
-            <button type="button" className="tab" data-on={mode === "login"} onClick={() => setMode("login")}>Sign in</button>
-            <button type="button" className="tab" data-on={mode === "register"} onClick={() => setMode("register")}>Create account</button>
-          </div>
-          {mode === "register" && (
-            <label className="block"><div className="lbl mb-1">Display name</div>
-              <input className="inp w-full" value={name} onChange={(e) => setName(e.target.value)} /></label>
-          )}
-          <label className="block"><div className="lbl mb-1">Email</div>
-            <input className="inp w-full" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></label>
-          <label className="block"><div className="lbl mb-1">Password {mode === "register" && "(min 8 characters)"}</div>
-            <input className="inp w-full" type="password" required minLength={mode === "register" ? 8 : 1} value={password} onChange={(e) => setPassword(e.target.value)} /></label>
-          {err && <div className="text-down">{err}</div>}
-          <button className="btn w-full !bg-acc/20 !border-acc/60" disabled={busy}>{busy ? "…" : mode === "login" ? "Sign in" : "Create account with $100,000 paper capital"}</button>
-          <p className="text-faint text-[12px] leading-snug">Simulated trading only. No real money, no broker connection. Market data is labelled live, delayed or unavailable.</p>
+    <div className="min-h-screen flex items-center justify-center p-6 relative overflow-hidden">
+      {/* soft steel-blue glow behind the card */}
+      <div className="pointer-events-none absolute -top-40 -left-40 w-[620px] h-[620px] rounded-full bg-acc/10 blur-3xl" />
+      <div className="pointer-events-none absolute -bottom-48 -right-40 w-[560px] h-[560px] rounded-full bg-acc/5 blur-3xl" />
+      <div className="relative grid md:grid-cols-2 gap-10 items-center w-full max-w-[960px]">
+        <div className="hidden md:block">
+          <WolfLogo size={88} />
+          <h1 className="text-[38px] font-semibold mt-5 leading-tight">Ghost<span className="text-acc">Capital</span></h1>
+          <p className="text-dim text-[16px] mt-3 leading-relaxed max-w-[400px]">
+            Practise trading US, UK and Indian shares and crypto with $100,000 of pretend money. Real prices, real costs, zero risk.
+          </p>
+          <ul className="mt-6 space-y-3 text-[14px]">
+            {[["cart", "Buy and sell in plain English, or switch to the full Pro terminal"],
+              ["bot", "Robots run strategies backtested on 10 years of real prices"],
+              ["shieldCheck", "Practice money only. Nothing is ever sent to a broker"]].map(([ic, t]) => (
+              <li key={t} className="flex items-center gap-3"><span className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-acc/15 text-acc"><Icon name={ic} size={16} /></span><span className="text-dim">{t}</span></li>
+            ))}
+          </ul>
         </div>
-      </form>
+        <form onSubmit={submit} className="s-card !p-0 w-full max-w-[400px] md:justify-self-end shadow-2xl">
+          <div className="px-6 pt-6 pb-2 flex items-center gap-3 md:hidden"><WolfLogo size={36} /><span className="text-[20px] font-semibold">Ghost<span className="text-acc">Capital</span></span></div>
+          <div className="px-6 pt-5">
+            <div className="flex gap-1 p-1 rounded-lg bg-panel2 border border-line">
+              {(["login", "register"] as const).map((m) => (
+                <button key={m} type="button" onClick={() => { setMode(m); setErr(null); }}
+                  className={`flex-1 py-1.5 rounded-md text-[13.5px] ${mode === m ? "bg-panel text-txt shadow" : "text-dim hover:text-txt"}`}>
+                  {m === "login" ? "Sign in" : "Create account"}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="p-6 space-y-4">
+            {mode === "register" && (
+              <label className="block"><div className="text-[13px] text-dim mb-1.5">Your name</div>
+                <input className="s-inp w-full" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" /></label>
+            )}
+            <label className="block"><div className="text-[13px] text-dim mb-1.5">Email</div>
+              <input className="s-inp w-full" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" /></label>
+            <label className="block"><div className="text-[13px] text-dim mb-1.5">Password{mode === "register" && <span className="text-faint"> (at least 8 characters)</span>}</div>
+              <input className="s-inp w-full" type="password" required minLength={mode === "register" ? 8 : 1} value={password} onChange={(e) => setPassword(e.target.value)}
+                autoComplete={mode === "login" ? "current-password" : "new-password"} /></label>
+            {err && <div className="text-down text-[13px]">{err}</div>}
+            <button className="s-btn s-pri w-full" disabled={busy}>{busy ? "One moment…" : mode === "login" ? "Sign in" : "Create account with $100,000 practice money"}</button>
+            <p className="text-faint text-[12px] leading-snug text-center">Simulated trading only. Prices are labelled live, delayed or unavailable.</p>
+          </div>
+        </form>
+      </div>
     </div>
   );
 }

@@ -10,6 +10,7 @@ import { pct, qty as fmtQty } from "@/lib/format";
 import type { Bar, Instrument, Order, Summary } from "@/lib/types";
 import MiniChart from "@/components/MiniChart";
 import Icon from "@/components/Icon";
+import Sparkline from "@/components/Sparkline";
 import { CCY_SIGN, GROUPS, Hint, SCard, localMoney, majorCcy, marketWord, opensText, plainReason, shortName, useNames } from "@/components/Simple";
 
 function Trade() {
@@ -82,6 +83,7 @@ function Popular({ onPick }: { onPick: (s: string) => void }) {
               return (
                 <button key={s} onClick={() => onPick(s)} className="w-full flex items-center gap-3 py-2 hover:bg-panel2 px-1 rounded text-left">
                   <span className="flex-1 font-medium">{names[s] || s}</span>
+                  <Sparkline symbol={s} width={64} height={22} />
                   <span className="num">{localMoney(q?.last, q?.currency)}</span>
                   <span className={`num w-[78px] text-right text-[13px] ${c == null ? "text-dim" : c >= 0 ? "text-up" : "text-down"}`}>{c == null ? "—" : `${c >= 0 ? "▲" : "▼"} ${Math.abs(c).toFixed(2)}%`}</span>
                 </button>

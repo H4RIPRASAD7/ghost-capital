@@ -9,6 +9,7 @@ import type { Order, PositionRow, Summary } from "@/lib/types";
 import type { AlgoT } from "@/components/Algo";
 import { Hint, SCard, localMoney, plainReason, useNames } from "@/components/Simple";
 import Icon, { IconTile } from "@/components/Icon";
+import Sparkline from "@/components/Sparkline";
 import { Skeleton } from "@/components/ui";
 
 export default function SimpleHome() {
@@ -136,6 +137,7 @@ function Holding({ p, name, m }: { p: PositionRow; name: string; m: (v: number |
           {(p.algo_quantity || 0) > 0 && <span className="text-faint"> · {p.manual_quantity ? "partly " : ""}bought by a robot</span>}
         </div>
       </div>
+      <div className="hidden md:block" title="Last 30 days"><Sparkline symbol={p.symbol} /></div>
       <div className="text-right">
         <div className="num text-[16px]">{m(p.market_value)}</div>
         <div className={`text-[13px] ${p.unrealized_pnl === null ? "text-dim" : up ? "text-up" : "text-down"}`}>

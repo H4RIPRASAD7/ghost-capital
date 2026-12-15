@@ -145,3 +145,17 @@ def test_daily_backup_keeps_the_newest_copies(tmp_path, monkeypatch):
     assert out and out.endswith(".db")
     assert len(list(folder.glob("paper_terminal-*.db"))) == 14
     assert dbmod.daily_backup(keep=14) is None  # already done today
+
+
+def test_next_market_open_and_close():
+    from datetime import datetime, timezone
+    from app.market.hours import next_change
+    # Saturday 12:00 UTC -> London next opens Monday 08:00 (UTC in winter)
+    sat = datetime(2026, 12, 12, 12, 0, tzinfo=timezone.utc)
+    assert next_change("LSE", sat) == datetime(2026, 12, 14, 8, 0, tzinfo=timezone.utc)
+    # Tuesday 15:00 UTC: New York is open (10:00 ET) -> closes 21:00 UTC
+    tue = datetime(2026, 12, 15, 15, 0, tzinfo=timezone.utc)
+    assert next_change("NYSE", tue) == datetime(2026, 12, 15, 21, 0, tzinfo=timezone.utc)
+    # Christmas Day is skipped for New York
+    thu = datetime(2026, 12, 24, 22, 0, tzinfo=timezone.utc)
+    assert next_change("NYSE", thu) == datetime(2026, 12, 28, 14, 30, tzinfo=timezone.utc)

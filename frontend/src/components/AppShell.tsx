@@ -12,6 +12,9 @@ import { StatusBadge } from "./ui";
 import WolfLogo from "./WolfLogo";
 import Icon from "./Icon";
 import OfflineBanner from "./OfflineBanner";
+import ThemeToggle from "./ThemeToggle";
+import MarketStrip from "./MarketStrip";
+import Tour, { openTour } from "./Tour";
 import { homeFor, useMode, type Mode } from "@/lib/mode";
 
 const NAV: { href: string; label: string; key: string; phase?: number }[] = [
@@ -57,7 +60,9 @@ export default function AppShell({ children }: { children: ReactNode }) {
     <div className="h-screen flex flex-col overflow-hidden simple">
       <OfflineBanner />
       <SimpleTopBar />
+      <MarketStrip />
       <main className="flex-1 min-w-0 overflow-auto"><div className="max-w-[1100px] mx-auto p-5">{children}</div></main>
+      <Tour />
     </div>
   );
   return (
@@ -156,6 +161,7 @@ function TopBar() {
             </span>
           </div>
         )}
+        <ThemeToggle />
         <ModeSwitch />
         <Notifications />
         <Profile />
@@ -310,6 +316,8 @@ function SimpleTopBar() {
         <span className="flex border border-line2 rounded-full overflow-hidden" title="Show amounts in dollars, pounds or rupees">
           {CCYS.map((c) => <button key={c} onClick={() => setCcy(c)} className={`px-2.5 py-1 text-[12px] ${ccy === c ? "bg-navy text-txt" : "text-faint hover:text-txt"}`}>{c === "USD" ? "$" : c === "GBP" ? "£" : "₹"}</button>)}
         </span>
+        <ThemeToggle big />
+        <button onClick={openTour} title="Take the tour again" className="w-8 h-8 rounded-full border border-line2 text-dim hover:text-txt flex items-center justify-center"><Icon name="help" size={16} /></button>
         <ModeSwitch big />
         <Profile />
       </div>
