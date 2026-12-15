@@ -27,10 +27,10 @@ export default function Orders() {
           <table className="tbl"><thead><tr><th>Time</th><th>Order</th><th>Symbol</th><th>Side</th><th>Qty</th><th>Price</th><th>Commission</th><th>Tax</th><th>FX fee</th><th>Slippage cost</th><th>Realised (USD)</th><th>Quote used</th></tr></thead>
             <tbody>{data.map((e) => (
               <tr key={e.id}><td className="num text-dim">{dt(e.time)}</td><td className="num text-dim">#{e.order_id}</td><td className="num font-semibold">{e.symbol}</td>
-                <td className={e.side === "BUY" ? "text-up" : "text-down"}>{e.side}</td><td className="num">{qty(e.quantity)}</td><td className="num">{px(e.price)}{e.currency && e.currency !== "USD" ? <span className="text-faint text-[9.5px] ml-1">{e.currency}</span> : null}</td>
+                <td className={e.side === "BUY" ? "text-up" : "text-down"}>{e.side}</td><td className="num">{qty(e.quantity)}</td><td className="num">{px(e.price)}{e.currency && e.currency !== "USD" ? <span className="text-faint text-[10.5px] ml-1">{e.currency}</span> : null}</td>
                 <td className="num">{money(e.commission)}</td><td className="num text-dim">{e.taxes ? money(e.taxes) : "—"}</td><td className="num text-dim">{e.fx_fee ? money(e.fx_fee) : "—"}</td><td className="num text-dim">{money(e.slippage_cost)}</td>
                 <td className={`num ${tone(e.realized_pnl)}`}>{e.realized_pnl ? money(e.realized_pnl, true) : "—"}</td>
-                <td className="text-faint text-[10.5px]" title={JSON.stringify(e.quote)}>{e.quote.status} · bid {Number(e.quote.bid).toFixed(2)} / ask {Number(e.quote.ask).toFixed(2)}{e.quote.spread_modelled ? " (modelled)" : ""} · {Number(e.quote.slippage_bps).toFixed(1)} bps slippage</td></tr>))}
+                <td className="text-faint text-[11.5px]" title={JSON.stringify(e.quote)}>{e.quote.status} · bid {Number(e.quote.bid).toFixed(2)} / ask {Number(e.quote.ask).toFixed(2)}{e.quote.spread_modelled ? " (modelled)" : ""} · {Number(e.quote.slippage_bps).toFixed(1)} bps slippage</td></tr>))}
             </tbody></table>)}
         {tab === "closed" && !!data?.length && (
           <table className="tbl"><thead><tr><th>Exit time</th><th>Symbol</th><th>Direction</th><th>Qty</th><th>Entry</th><th>Exit</th><th>Gross</th><th>Costs</th><th>Net</th><th>Held</th><th>Strategy</th></tr></thead>
@@ -51,7 +51,7 @@ export default function Orders() {
           <table className="tbl"><thead><tr><th>Time</th><th>Entity</th><th>Action</th><th className="!text-left">Detail</th></tr></thead>
             <tbody>{data.map((a) => (
               <tr key={a.id}><td className="num text-dim">{dt(a.time)}</td><td className="num">{a.entity} #{a.entity_id}</td><td>{a.action}</td>
-                <td className="!text-left text-faint text-[10.5px] max-w-[700px] truncate" title={JSON.stringify(a.payload)}>{JSON.stringify(a.payload)}</td></tr>))}
+                <td className="!text-left text-faint text-[11.5px] max-w-[700px] truncate" title={JSON.stringify(a.payload)}>{JSON.stringify(a.payload)}</td></tr>))}
             </tbody></table>)}
       </Panel>
     </div>

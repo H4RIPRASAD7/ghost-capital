@@ -90,6 +90,11 @@ def _algo_out(db: Session, a: Algorithm, marks: dict | None = None) -> dict:
             if marks and iid in marks:
                 unreal += (marks[iid] - b["cpu"]) * b["qty"]
     realized = sum((b["realized"] for b in bk["positions"].values()), Decimal(0))
+    used = sum((abs(b["qty"]) * b["cpu"] for b in bk["positions"].values()), Decimal(0))
+    budget = None
+    if marks is not None and (a.risk or {}).get("budget_pct"):
+        acct = db.get(Account, a.account_id)
+        budget = eng.account_state(db, acct, marks)[0].equity * Decimal(str(a.risk["budget_pct"])) / 100
     since = datetime.now(timezone.utc) - timedelta(hours=24)
     sig24 = db.scalar(select(func.count(AlgoSignal.id)).where(AlgoSignal.algo_id == a.id, AlgoSignal.created_at >= since))
     return {"id": a.id, "name": a.name, "account_id": a.account_id, "strategy": a.strategy,
@@ -99,6 +104,7 @@ def _algo_out(db: Session, a: Algorithm, marks: dict | None = None) -> dict:
             "last_tick_at": a.last_tick_at.isoformat() if a.last_tick_at else None,
             "realized_pnl": f(realized), "unrealized_pnl": f(unreal) if marks is not None else None,
             "open_positions": open_n, "closed_trades": len(bk["closed"]), "signals_24h": sig24,
+            "invested_usd": f(used), "budget_usd": f(budget) if budget is not None else None,
             "created_at": a.created_at.isoformat()}
 
 

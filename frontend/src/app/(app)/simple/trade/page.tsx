@@ -9,6 +9,7 @@ import { cmoney, useDisplayCcy } from "@/lib/ccy";
 import { pct, qty as fmtQty } from "@/lib/format";
 import type { Bar, Instrument, Order, Summary } from "@/lib/types";
 import MiniChart from "@/components/MiniChart";
+import Icon from "@/components/Icon";
 import { CCY_SIGN, GROUPS, Hint, SCard, localMoney, majorCcy, marketWord, opensText, plainReason, shortName, useNames } from "@/components/Simple";
 
 function Trade() {
@@ -44,7 +45,8 @@ function Finder({ onPick, compact }: { onPick: (s: string) => void; compact: boo
   return (
     <SCard title={compact ? undefined : "What do you want to buy or sell?"}>
       <div className="relative">
-        <input className="s-inp w-full" placeholder="🔍  Search a company, e.g. Apple, Tesla, Shell, Reliance, Bitcoin" value={q}
+        <Icon name="search" size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-faint pointer-events-none" />
+        <input className="s-inp w-full !pl-10" placeholder="Search a company, e.g. Apple, Tesla, Shell, Reliance, Bitcoin" value={q}
           onChange={(e) => { setQ(e.target.value); setMsg(null); }}
           onKeyDown={(e) => { if (e.key === "Enter" && q) { if (res[0]) { setQ(""); onPick(res[0].symbol); } else lookup(); } }} />
         {q && (
@@ -141,7 +143,7 @@ function Stock({ symbol }: { symbol: string }) {
           {RANGES.map((r) => <button key={r.k} className="s-chip" data-on={range === r.k} onClick={() => setRange(r.k)}>{r.k}</button>)}
           {change !== null && <span className={`ml-auto text-[13px] ${change >= 0 ? "text-up" : "text-down"}`}>{change >= 0 ? "Up" : "Down"} {Math.abs(change).toFixed(1)}% over {range === "5Y" ? "the whole chart" : range === "1Y" ? "1 year" : range === "6M" ? "6 months" : "1 month"}</span>}
         </div>
-        {shown.length ? <MiniChart series={series} height={260} area /> : <div className="h-[260px] grid place-items-center text-faint">Loading chart…</div>}
+        {shown.length ? <MiniChart series={series} height={260} area /> : <div className="h-[260px] skel" />}
         <div className={`mt-3 rounded-lg px-3 py-2 text-[13px] ${isOpen ? "bg-up/10 text-up" : "bg-warn/10 text-warn"}`}>
           {isOpen ? `● The ${marketWord(hours)} is open now, so orders go through straight away.` : `● The ${marketWord(hours)} is closed right now. ${opensText(hours)}.`}
         </div>
@@ -156,7 +158,7 @@ function Stock({ symbol }: { symbol: string }) {
           <SCard title="Waiting to go through">
             {mine.map((o) => (
               <div key={o.id} className="flex items-center gap-2 py-1.5">
-                <span className="flex-1 text-[13px]">⏳ {o.side === "BUY" ? "Buy" : "Sell"} {fmtQty(o.quantity)} at up to {localMoney(o.limit_price, o.currency)}</span>
+                <span className="flex-1 text-[13px] flex items-center gap-2"><Icon name="clock" size={15} className="text-warn" /> {o.side === "BUY" ? "Buy" : "Sell"} {fmtQty(o.quantity)} at up to {localMoney(o.limit_price, o.currency)}</span>
                 <button className="s-btn !py-1 !px-3 !text-[12.5px]" onClick={async () => { await api(`/api/orders/${o.id}`, { method: "DELETE" }).catch(() => {}); refresh(); }}>Cancel</button>
               </div>
             ))}

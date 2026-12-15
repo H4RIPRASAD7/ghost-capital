@@ -44,7 +44,7 @@ export default function Login() {
             <input className="inp w-full" type="password" required minLength={mode === "register" ? 8 : 1} value={password} onChange={(e) => setPassword(e.target.value)} /></label>
           {err && <div className="text-down">{err}</div>}
           <button className="btn w-full !bg-acc/20 !border-acc/60" disabled={busy}>{busy ? "…" : mode === "login" ? "Sign in" : "Create account with $100,000 paper capital"}</button>
-          <p className="text-faint text-[11px] leading-snug">Simulated trading only. No real money, no broker connection. Market data is labelled live, delayed or unavailable.</p>
+          <p className="text-faint text-[12px] leading-snug">Simulated trading only. No real money, no broker connection. Market data is labelled live, delayed or unavailable.</p>
         </div>
       </form>
     </div>

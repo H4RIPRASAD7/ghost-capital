@@ -44,6 +44,18 @@ export function qty(v: number): string {
   return Number.isInteger(v) ? v.toLocaleString("en-US") : v.toLocaleString("en-US", { maximumFractionDigits: 8 });
 }
 
+/** ▲ / ▼ marker for gains and losses. */
+export function arrow(v: number | null | undefined): string {
+  if (v === null || v === undefined || !isFinite(v) || v === 0) return "";
+  return v > 0 ? "▲ " : "▼ ";
+}
+
+/** Faint green / red row background for a position's P&L. */
+export function rowTone(v: number | null | undefined): string {
+  if (v === null || v === undefined || !isFinite(v) || v === 0) return "";
+  return v > 0 ? "row-up" : "row-down";
+}
+
 export function tone(v: number | null | undefined): string {
   if (v === null || v === undefined || !isFinite(v) || v === 0) return "text-dim";
   return v > 0 ? "text-up" : "text-down";

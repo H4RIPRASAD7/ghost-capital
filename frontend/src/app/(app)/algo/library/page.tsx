@@ -5,6 +5,7 @@ import { usePoll } from "@/lib/hooks";
 import type { Catalog } from "@/components/Algo";
 import { Empty, Panel } from "@/components/ui";
 import { useState } from "react";
+import Icon from "@/components/Icon";
 import { MARKETS, TESTED, playsFor, type MarketKey } from "@/lib/playbook";
 
 export default function Library() {
@@ -16,14 +17,14 @@ export default function Library() {
   return (
     <div className="p-2 grid grid-cols-2 gap-2">
       <Panel className="col-span-2" title="Market playbooks: best 4 strategies per market (daily bars)" right={<span className="flex border border-line2">
-        {MARKETS.map((x) => <button key={x.key} onClick={() => setMk(x.key)} className={`px-2 text-[11px] ${mk === x.key ? "bg-acc/30 text-txt" : "text-faint hover:text-txt"}`}>{x.short}</button>)}</span>}>
+        {MARKETS.map((x) => <button key={x.key} onClick={() => setMk(x.key)} className={`px-2 text-[12px] ${mk === x.key ? "bg-acc/30 text-txt" : "text-faint hover:text-txt"}`}>{x.short}</button>)}</span>}>
         <div className="p-3 space-y-2">
-          <p className="text-dim text-[11.5px]">{m.note} Basket: <span className="num">{m.symbols.join(", ")}</span>. Chosen on {TESTED.pick} backtests (average across the basket, fees and taxes included, 100% of equity per symbol), then checked on {TESTED.check}. Past performance does not guarantee future results.</p>
+          <p className="text-dim text-[12.5px]">{m.note} Basket: <span className="num">{m.symbols.join(", ")}</span>. Chosen on {TESTED.pick} backtests (average across the basket, fees and taxes included, 100% of equity per symbol), then checked on {TESTED.check}. Past performance does not guarantee future results.</p>
           {!plays.length ? <Empty>Not tested yet.</Empty> : (
             <table className="tbl"><thead><tr><th>#</th><th className="!text-left">Strategy</th><th>CAGR {TESTED.pick}</th><th>CAGR {TESTED.check}</th><th>Buy &amp; hold</th><th>Sharpe</th><th>Max drawdown</th><th>Trades / yr</th><th /></tr></thead>
               <tbody>{plays.map((p) => (
                 <tr key={p.id}><td className="num">{p.stats.rank}</td>
-                  <td className="!text-left"><span className="font-semibold">{p.emoji} {p.name}</span><div className="text-faint text-[11px] !whitespace-normal max-w-[460px]">{p.what}</div></td>
+                  <td className="!text-left"><span className="font-semibold inline-flex items-center gap-1.5"><Icon name={p.icon} size={14} className="text-acc" />{p.name}</span><div className="text-faint text-[12px] !whitespace-normal max-w-[460px]">{p.what}</div></td>
                   <td className={`num ${p.stats.isCagr >= 0 ? "text-up" : "text-down"}`}>{pct(p.stats.isCagr)}</td>
                   <td className={`num ${p.stats.cagr >= 0 ? "text-up" : "text-down"}`}>{pct(p.stats.cagr)}</td>
                   <td className="num text-dim">{pct(p.stats.bhCagr)}</td><td className="num">{p.stats.sharpe.toFixed(2)}</td>
@@ -44,7 +45,7 @@ export default function Library() {
             <div><span className="lbl mr-2">Indicators</span><span className="num text-dim">{s.indicators.join(" · ")}</span></div>
             <table className="tbl mt-1"><thead><tr><th>Parameter</th><th>Default</th><th>Range</th></tr></thead>
               <tbody>{s.params.map((p) => <tr key={p.key}><td title={p.help}>{p.label}</td><td className="num">{p.default}</td><td className="num text-faint">{p.min} – {p.max}</td></tr>)}</tbody></table>
-            {s.key === "custom" && <p className="text-faint text-[11px]">Build the rules in the <Link className="text-acc" href="/strategy">Strategy Lab</Link> first, then pick them here.</p>}
+            {s.key === "custom" && <p className="text-faint text-[12px]">Build the rules in the <Link className="text-acc" href="/strategy">Strategy Lab</Link> first, then pick them here.</p>}
           </div>
         </Panel>))}
     </div>

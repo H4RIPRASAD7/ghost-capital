@@ -37,13 +37,13 @@ export default function News() {
             <div className="flex items-start gap-2">
               <div className="flex-1">
                 <div className="text-txt leading-snug">{n.title}</div>
-                <div className="text-faint text-[10.5px] mt-0.5">{n.publisher} · {n.time ? ago(n.time) : ""}{n.related?.length ? ` · ${n.related.slice(0, 4).join(", ")}` : ""}
+                <div className="text-faint text-[11.5px] mt-0.5">{n.publisher} · {n.time ? ago(n.time) : ""}{n.related?.length ? ` · ${n.related.slice(0, 4).join(", ")}` : ""}
                   {n.topics.map((t: string) => <span key={t} className="ml-1.5 border border-line2 px-1">{t.replace("_", " ")}</span>)}</div>
               </div>
-              {showSent && <span title={n.sentiment.method} className={`num text-[10px] border px-1 ${n.sentiment.label === "positive" ? "text-up border-up/40" : n.sentiment.label === "negative" ? "text-down border-down/40" : "text-dim border-line2"}`}>{n.sentiment.label}?</span>}
+              {showSent && <span title={n.sentiment.method} className={`num text-[11px] border px-1 ${n.sentiment.label === "positive" ? "text-up border-up/40" : n.sentiment.label === "negative" ? "text-down border-down/40" : "text-dim border-line2"}`}>{n.sentiment.label}?</span>}
             </div>
           </a>))}
-        <div className="p-2 text-faint text-[10.5px]">{news?.source}. Headlines link to the publisher. {showSent && news?.sentiment_note}</div>
+        <div className="p-2 text-faint text-[11.5px]">{news?.source}. Headlines link to the publisher. {showSent && news?.sentiment_note}</div>
       </Panel>
 
       <div className="col-span-5 flex flex-col gap-2">
@@ -56,10 +56,10 @@ export default function News() {
                     <td title={`FRED series ${i.id}`}>{i.label}</td>
                     {i.status === "OK" ? <>
                       <td className="num">{fmt(i.latest, i.unit)}</td><td className="num text-dim">{fmt(i.previous, i.unit)}</td><td className="num text-faint">{i.latest_date}</td></>
-                      : <td colSpan={3} className="text-down text-[11px]">unavailable</td>}
+                      : <td colSpan={3} className="text-down text-[12px]">unavailable</td>}
                   </tr>))}</tbody></table>
               {chosen?.history && <div className="p-2"><div className="lbl mb-1">{chosen.label} · last 24 obs. · FRED {chosen.id}</div>
-                <MiniChart height={150} series={[{ name: chosen.id, color: "#3d8bfd", data: chosen.history.map((h: any) => ({ time: Date.parse(h.date) / 1000, value: h.value })) }]} /></div>}
+                <MiniChart height={150} series={[{ name: chosen.id, color: "#86a9d9", data: chosen.history.map((h: any) => ({ time: Date.parse(h.date) / 1000, value: h.value })) }]} /></div>}
             </>)}
         </Panel>
         <Panel title="Central bank decisions" right={<span className="text-faint">Fed target range changes (FRED DFEDTARU)</span>}>

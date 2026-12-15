@@ -20,14 +20,14 @@ export const ROBOT_MARKETS: { key: string; label: string; flag: string; symbols:
   { key: "crypto", label: "Crypto (24/7)", flag: "", symbols: ["BTC-USD", "ETH-USD"] },
 ];
 
-export const ROBOTS: { key: string; name: string; emoji: string; what: string; when: string }[] = [
-  { key: "trend", name: "Ride the trend", emoji: "📈", what: "Buys a company once its price has started climbing steadily, and sells when the climb fades.",
+export const ROBOTS: { key: string; name: string; icon: string; what: string; when: string }[] = [
+  { key: "trend", name: "Ride the trend", icon: "trendUp", what: "Buys a company once its price has started climbing steadily, and sells when the climb fades.",
     when: "Good when markets move in one direction for a while. Trades now and then." },
-  { key: "momentum", name: "Follow the speed", emoji: "🚀", what: "Buys companies that are rising fast with lots of people trading them, and sells when they slow down.",
+  { key: "momentum", name: "Follow the speed", icon: "zap", what: "Buys companies that are rising fast with lots of people trading them, and sells when they slow down.",
     when: "Busier. Can catch big moves, but also jumps in late sometimes." },
-  { key: "mean_reversion", name: "Buy the dip", emoji: "🛒", what: "Buys a company after its price has dropped more than usual, expecting it to bounce back, and sells once it does.",
+  { key: "mean_reversion", name: "Buy the dip", icon: "cart", what: "Buys a company after its price has dropped more than usual, expecting it to bounce back, and sells once it does.",
     when: "Good in calm, sideways markets. Risky if a price keeps falling." },
-  { key: "breakout", name: "Breakout hunter", emoji: "🧱", what: "Buys when a price pushes above its highest point of the last few weeks, hoping it keeps going.",
+  { key: "breakout", name: "Breakout hunter", icon: "layers", what: "Buys when a price pushes above its highest point of the last few weeks, hoping it keeps going.",
     when: "Trades rarely, but goes for big moves." },
 ];
 

@@ -42,7 +42,7 @@ export default function Overview() {
                 <td><Link className="hover:text-acc font-semibold" href={`/algo/builder?id=${a.id}`}>{a.name}</Link></td>
                 <td title={a.status_reason || ""}><StatusPill s={a.status} /></td>
                 <td className="text-dim">{a.strategy_name}</td>
-                <td className="num text-[10.5px] max-w-[220px] truncate" title={a.symbols.join(", ")}>{a.symbols.join(", ")}</td>
+                <td className="num text-[11.5px] max-w-[220px] truncate" title={a.symbols.join(", ")}>{a.symbols.join(", ")}</td>
                 <td className="num">{a.interval}</td><td>{a.direction}</td><td className="num">{a.open_positions}</td><td className="num">{a.closed_trades}</td>
                 <td className={`num ${tone(a.realized_pnl)}`}>{money(a.realized_pnl, true)}</td>
                 <td className={`num ${tone(a.unrealized_pnl)}`}>{money(a.unrealized_pnl, true)}</td>
@@ -60,7 +60,7 @@ export default function Overview() {
         </Panel>
         <Panel title="Latest activity" right={<Link className="text-acc" href="/algo/logs">Logs →</Link>} bodyClass="overflow-auto">
           {!logs?.length ? <Empty>No activity yet.</Empty> : logs.map((l) => (
-            <div key={l.id} className="px-3 py-1 border-b border-line text-[11px]"><span className="num text-faint mr-2">{dt(l.time)}</span>
+            <div key={l.id} className="px-3 py-1 border-b border-line text-[12px]"><span className="num text-faint mr-2">{dt(l.time)}</span>
               <span className={l.level === "error" ? "text-down" : l.level === "warn" ? "text-warn" : "text-dim"}>{l.event}</span>
               <span className="ml-2">{l.algo ? `${l.algo}: ` : ""}{l.message}</span></div>))}
         </Panel>

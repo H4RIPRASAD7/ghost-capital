@@ -11,7 +11,7 @@ export function StatusBadge({ status, source, asOf }: { status?: DataStatus | st
   const short = s === "LIVE" ? "LIVE" : s === "DELAYED" ? "DLY" : "N/A";
   return (
     <span title={`${s}${source ? ` · ${source}` : ""}${asOf ? ` · as of ${new Date(asOf).toLocaleString()} (${ago(asOf)})` : ""}`}
-      className={`inline-block border px-1 text-[9.5px] leading-[14px] tracking-wider num ${cls}`}>{short}</span>
+      className={`inline-block border px-1 text-[10.5px] leading-[14px] tracking-wider num ${cls}`}>{short}</span>
   );
 }
 
@@ -29,8 +29,9 @@ export function Stat({ label, value, sub, cls = "" }: { label: string; value: Re
   return (
     <div className="px-3 py-2 border-r border-line last:border-r-0 min-w-0">
       <div className="lbl truncate">{label}</div>
-      <div className={`num text-[15px] mt-0.5 truncate ${cls}`}>{value}</div>
-      {sub !== undefined && <div className="num text-[11px] text-dim truncate">{sub}</div>}
+      <div className={`num text-[15px] mt-0.5 truncate ${cls}`}>
+        {/text-up/.test(cls) && <span className="text-[11px] mr-1">▲</span>}{/text-down/.test(cls) && <span className="text-[11px] mr-1">▼</span>}{value}</div>
+      {sub !== undefined && <div className="num text-[12px] text-dim truncate">{sub}</div>}
     </div>
   );
 }
@@ -88,6 +89,17 @@ export function Planned({ phase, title, items, children }: { phase: number; titl
   );
 }
 
+export function Skeleton({ rows = 3, big = false }: { rows?: number; big?: boolean }) {
+  return (
+    <div className="p-3 space-y-2.5" aria-busy="true" aria-label="Loading">
+      {big && <div className="skel h-9 w-56" />}
+      {Array.from({ length: rows }).map((_, i) => <div key={i} className="skel h-3.5" style={{ width: `${92 - i * 13}%` }} />)}
+    </div>
+  );
+}
+
 export function Empty({ children }: { children: ReactNode }) {
+  // "Loading…" placeholders everywhere become shimmering skeleton rows
+  if (typeof children === "string" && /^loading/i.test(children)) return <Skeleton rows={4} />;
   return <div className="p-6 text-center text-faint">{children}</div>;
 }

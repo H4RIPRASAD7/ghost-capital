@@ -91,7 +91,7 @@ export default function Journal() {
                 <td className={`num ${tone(r.expectancy)}`}>{money(r.expectancy, true)}</td><td className="num text-dim">{money(r.commissions)}</td>
                 <td className="num">{r.best_symbol ? `${r.best_symbol[0]} ${money(r.best_symbol[1], true)}` : "—"}</td>
                 <td className="num">{r.worst_symbol ? `${r.worst_symbol[0]} ${money(r.worst_symbol[1], true)}` : "—"}</td>
-                <td className="text-dim text-[11px]">{Object.entries(r.by_strategy).map(([k, v]) => `${k}: ${money(v as number, true)}`).join(" · ")}</td></tr>))}</tbody></table>)}
+                <td className="text-dim text-[12px]">{Object.entries(r.by_strategy).map(([k, v]) => `${k}: ${money(v as number, true)}`).join(" · ")}</td></tr>))}</tbody></table>)}
       </Panel>
     </div>
   );

@@ -32,11 +32,11 @@ function Terminal() {
       <div className="panel flex items-center gap-5 px-3 py-2">
         <div>
           <div className="num text-[16px] font-semibold">{symbol}</div>
-          <div className="text-dim text-[11px] truncate max-w-[260px]">{inst?.name || q?.name || ""} {inst && <span className="text-faint">· {inst.exchange} · {inst.currency}</span>}</div>
+          <div className="text-dim text-[12px] truncate max-w-[260px]">{inst?.name || q?.name || ""} {inst && <span className="text-faint">· {inst.exchange} · {inst.currency}</span>}</div>
         </div>
         <div className="num text-[22px]">{px(q?.last)}</div>
         <div className={`num text-[13px] ${tone(q?.change)}`}>{chg(q?.change, q?.last)} ({pct(q?.change_pct)})</div>
-        <div className="grid grid-cols-4 gap-x-5 num text-[11px]">
+        <div className="grid grid-cols-4 gap-x-5 num text-[12px]">
           <span className="text-dim">High <span className="text-txt">{px(q?.day_high)}</span></span>
           <span className="text-dim">Low <span className="text-txt">{px(q?.day_low)}</span></span>
           <span className="text-dim">Prev <span className="text-txt">{px(q?.prev_close)}</span></span>
@@ -44,12 +44,12 @@ function Terminal() {
         </div>
         <div className="flex-1" />
         <StatusBadge status={q?.status} source={q?.source} asOf={q?.as_of} />
-        <span className="text-faint text-[10.5px]">{q?.source}{q?.as_of ? ` · ${new Date(q.as_of).toLocaleTimeString()}` : ""}</span>
-        {inst && !inst.tradable && <span className="border border-line2 text-faint num text-[10px] px-1">VIEW ONLY</span>}
+        <span className="text-faint text-[11.5px]">{q?.source}{q?.as_of ? ` · ${new Date(q.as_of).toLocaleTimeString()}` : ""}</span>
+        {inst && !inst.tradable && <span className="border border-line2 text-faint num text-[11px] px-1">VIEW ONLY</span>}
       </div>
       <div className="flex gap-2 flex-1 min-h-0">
         <Panel className="flex-1 min-w-0" bodyClass="flex flex-col"><ChartWorkspace symbol={symbol} /></Panel>
-        <Panel className="w-[300px] shrink-0" title="Order ticket" right={<span className="text-warn num text-[10px]">PAPER</span>} bodyClass="overflow-auto">
+        <Panel className="w-[300px] shrink-0" title="Order ticket" right={<span className="text-warn num text-[11px]">PAPER</span>} bodyClass="overflow-auto">
           <OrderTicket symbol={symbol} quote={q} inst={inst} summary={summary} onPlaced={refresh} />
         </Panel>
       </div>

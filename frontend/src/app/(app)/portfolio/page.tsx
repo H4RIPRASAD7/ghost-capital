@@ -40,7 +40,7 @@ function EquityChart({ bench }: { bench: string }) {
     const chart = createChart(host.current, { autoSize: true, layout: { background: { type: ColorType.Solid, color: "#0d1117" }, textColor: "#8592a3", fontSize: 11 },
       grid: { vertLines: { color: "#141a22" }, horzLines: { color: "#141a22" } }, rightPriceScale: { borderColor: "#1f2733" }, timeScale: { borderColor: "#1f2733", timeVisible: true } });
     const base = curve[0].equity;
-    const eq = chart.addSeries(LineSeries, { color: "#3d8bfd", lineWidth: 2, title: "Portfolio %", priceFormat: { type: "custom", formatter: (v: number) => v.toFixed(2) + "%" } });
+    const eq = chart.addSeries(LineSeries, { color: "#86a9d9", lineWidth: 2, title: "Portfolio %", priceFormat: { type: "custom", formatter: (v: number) => v.toFixed(2) + "%" } });
     const seen = new Set<number>();
     eq.setData(curve.filter((p) => !seen.has(p.time) && seen.add(p.time)).map((p) => ({ time: p.time as UTCTimestamp, value: (p.equity / base - 1) * 100 })));
     const start = curve[0].time;

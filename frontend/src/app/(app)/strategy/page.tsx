@@ -157,7 +157,7 @@ export default function StrategyLab() {
             </div>
           </Panel>
           <Panel title="Equity curve and drawdown">
-            <MiniChart area series={[{ name: "Equity", color: "#3d8bfd", data: res.equity_curve }]} height={200} />
+            <MiniChart area series={[{ name: "Equity", color: "#86a9d9", data: res.equity_curve }]} height={200} />
             <MiniChart pct series={[{ name: "Drawdown", color: "#ea3943", data: res.drawdown }]} height={110} />
           </Panel>
           <Panel title={`Trades (${res.trades.length})`} bodyClass="overflow-auto max-h-[240px]">
@@ -169,7 +169,7 @@ export default function StrategyLab() {
                   <td className="num">{res.open_position.qty}</td><td className="num">{px(res.open_position.entry_price)}</td><td className="num">{px(res.open_position.mark)}</td><td className="text-dim">marked at last close</td>
                   <td className={`num ${tone(res.open_position.unrealized)}`}>{money(res.open_position.unrealized, true)}</td></tr>}</tbody></table>
           </Panel>
-          <Panel title="Assumptions"><ul className="p-3 text-faint text-[11px] space-y-0.5">{res.assumptions.map((a: string) => <li key={a}>· {a}</li>)}</ul></Panel>
+          <Panel title="Assumptions"><ul className="p-3 text-faint text-[12px] space-y-0.5">{res.assumptions.map((a: string) => <li key={a}>· {a}</li>)}</ul></Panel>
         </>}
         <Panel title="Saved strategies" bodyClass="overflow-auto max-h-[220px]">
           {!saved?.length ? <Empty>None saved yet.</Empty> : (
@@ -184,7 +184,7 @@ export default function StrategyLab() {
                   <td className="num">{pct(s.last_stats?.win_rate, false)}</td>
                   <td><button className="text-faint hover:text-down" onClick={async () => { if (confirm(`Delete ${s.name}?`)) { await api(`/api/strategies/${s.id}`, { method: "DELETE" }); if (s.id === currentId) setCurrentId(null); reload(); } }}>✕</button></td>
                 </tr>))}</tbody></table>)}
-          <div className="px-3 py-1.5 text-faint text-[10.5px]">Compare: each row shows its latest backtest. Run a saved strategy to update it.</div>
+          <div className="px-3 py-1.5 text-faint text-[11.5px]">Compare: each row shows its latest backtest. Run a saved strategy to update it.</div>
         </Panel>
       </div>
     </div>

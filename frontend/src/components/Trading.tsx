@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
-import { dt, money, pct, px, qty, tone } from "@/lib/format";
+import { arrow, dt, money, pct, px, qty, rowTone, tone } from "@/lib/format";
 import type { Instrument, Order, Quote, Summary } from "@/lib/types";
 import { localPx } from "@/lib/ccy";
 import { Empty, StatusBadge } from "./ui";
@@ -77,7 +77,7 @@ export function OrderTicket({ symbol, quote, inst, summary, onPlaced }:
             {s === "BUY" ? "BUY" : "SELL / SHORT"}</button>
         ))}
       </div>
-      <div className="flex items-center justify-between num text-[11px]">
+      <div className="flex items-center justify-between num text-[12px]">
         <span className="text-dim">Last</span>
         <span>{px(quote?.last)} <StatusBadge status={quote?.status} source={quote?.source} asOf={quote?.as_of} /></span>
       </div>
@@ -105,7 +105,7 @@ export function OrderTicket({ symbol, quote, inst, summary, onPlaced }:
           <label className="col-span-2"><div className="lbl mb-1">Strategy tag (optional)</div><input className="inp w-full" value={tag} onChange={(e) => setTag(e.target.value)} placeholder="e.g. breakout" /></label>
         </div>
       </details>
-      <div className="border border-line p-2 space-y-1 num text-[11px]">
+      <div className="border border-line p-2 space-y-1 num text-[12px]">
         {ccy !== "USD" && <Row k={`Notional (${ccy})`} v={localPx(notionalLocal || null, ccy)} />}
         <Row k="Est. notional (USD)" v={isFinite(notional) ? money(notional || null) : "FX rate unavailable"} />
         <Row k={ccy === "USD" ? "Est. commission" : "Est. costs incl. tax + FX fee"} v={money(estComm || null)} />
@@ -114,7 +114,7 @@ export function OrderTicket({ symbol, quote, inst, summary, onPlaced }:
         <Row k="Account" v={summary?.margin_enabled ? "Margin (Reg T)" : "Cash (no shorting)"} />
       </div>
       {viewOnly ? (
-        <div className="text-warn text-[11px]">{symbol} is view-only ({inst?.asset_class}, {inst?.currency}). Indices and FX pairs can't be traded: use an ETF such as SPY, ISF.L or NIFTYBEES.NS.</div>
+        <div className="text-warn text-[12px]">{symbol} is view-only ({inst?.asset_class}, {inst?.currency}). Indices and FX pairs can't be traded: use an ETF such as SPY, ISF.L or NIFTYBEES.NS.</div>
       ) : (
         <button disabled={busy || !q} onClick={submit}
           className={`w-full py-2 font-semibold tracking-wider ${side === "BUY" ? "bg-up/80 hover:bg-up text-black" : "bg-down/80 hover:bg-down text-white"} disabled:opacity-50`}>
@@ -122,7 +122,7 @@ export function OrderTicket({ symbol, quote, inst, summary, onPlaced }:
         </button>
       )}
       {result && <div className={result.ok ? "text-up" : "text-down"}>{result.text}</div>}
-      <p className="text-faint text-[10.5px] leading-snug">Simulated execution: buys pay the ask, sells hit the bid, plus slippage and commission. Fills need a fresh quote and an open market.
+      <p className="text-faint text-[11.5px] leading-snug">Simulated execution: buys pay the ask, sells hit the bid, plus slippage and commission. Fills need a fresh quote and an open market.
         {ccy !== "USD" && " Your USD cash is converted at the live rate (plus FX fee); UK buys include 0.5% stamp duty, Indian trades include STT and exchange charges."}</p>
     </div>
   );
@@ -145,19 +145,19 @@ export function PositionsTable({ summary, onAction }: { summary?: Summary | null
     <table className="tbl">
       <thead><tr><th>Symbol</th><th>Side</th><th>Qty</th><th>Source</th><th>Avg</th><th>Mark</th><th>Value (USD)</th><th>Unrl P&L (USD)</th><th>%</th><th>Day (USD)</th><th>Weight</th><th>Data</th><th /></tr></thead>
       <tbody>{summary.positions.map((p) => (
-        <tr key={p.symbol}>
+        <tr key={p.symbol} className={rowTone(p.unrealized_pnl)}>
           <td><Link href={`/terminal?symbol=${encodeURIComponent(p.symbol)}`} className="num font-semibold hover:text-acc">{p.symbol}</Link></td>
           <td className={p.direction === "LONG" ? "text-up" : "text-down"}>{p.direction}</td>
           <td className="num">{qty(p.quantity)}</td>
-          <td className="text-[10.5px]">{!p.algo_quantity ? <span className="text-dim">manual</span>
+          <td className="text-[11.5px]">{!p.algo_quantity ? <span className="text-dim">manual</span>
             : !p.manual_quantity ? <span className="text-acc">algo</span>
             : <span title={`algo ${p.algo_quantity} / manual ${p.manual_quantity}`} className="text-warn">mixed</span>}</td>
           <td className="num">{localPx(p.avg_price, p.currency, p.avg_price < 1 ? 6 : 2)}</td>
           <td className="num">{localPx(p.mark, p.currency, (p.mark ?? 2) < 1 ? 6 : 2)}</td>
           <td className="num">{money(p.market_value)}</td>
-          <td className={`num ${tone(p.unrealized_pnl)}`}>{money(p.unrealized_pnl, true)}</td>
+          <td className={`num ${tone(p.unrealized_pnl)}`}>{arrow(p.unrealized_pnl)}{money(p.unrealized_pnl, true)}</td>
           <td className={`num ${tone(p.unrealized_pct)}`}>{pct(p.unrealized_pct)}</td>
-          <td className={`num ${tone(p.day_change_value)}`}>{money(p.day_change_value, true)}</td>
+          <td className={`num ${tone(p.day_change_value)}`}>{arrow(p.day_change_value)}{money(p.day_change_value, true)}</td>
           <td className="num text-dim">{p.weight_pct != null ? p.weight_pct.toFixed(1) + "%" : "—"}</td>
           <td><StatusBadge status={p.quote_status} asOf={p.quote_as_of} /></td>
           <td><button className="text-dim hover:text-warn" onClick={() => close(p.symbol, p.quantity)}>Close</button></td>
@@ -187,8 +187,8 @@ export function OrdersTable({ orders, onAction, showAll = false }: { orders?: Or
           <tr key={o.id}>
             <td className="num text-dim">{o.id}{o.parent_id ? <span className="text-faint"> ↳{o.parent_id}</span> : null}</td>
             <td className="num text-dim">{dt(o.created_at)}</td>
-            <td className="text-[10.5px]">{o.source === "ALGO" ? <span className="text-acc" title="placed by an algorithm">⚙ {o.algo_name || `algo #${o.algo_id}`}</span> : <span className="text-dim">manual</span>}</td>
-            <td className="num font-semibold">{o.symbol}{o.currency && o.currency !== "USD" ? <span className="text-faint text-[9.5px] ml-1">{o.currency}</span> : null}</td>
+            <td className="text-[11.5px]">{o.source === "ALGO" ? <span className="text-acc" title="placed by an algorithm">⚙ {o.algo_name || `algo #${o.algo_id}`}</span> : <span className="text-dim">manual</span>}</td>
+            <td className="num font-semibold">{o.symbol}{o.currency && o.currency !== "USD" ? <span className="text-faint text-[10.5px] ml-1">{o.currency}</span> : null}</td>
             <td className={o.side === "BUY" ? "text-up" : "text-down"}>{o.side}</td>
             <td>{o.order_type.replace("_", " ")}{o.triggered ? " ✓" : ""}{o.trail_percent ? ` ${o.trail_percent}%` : o.trail_amount ? ` $${o.trail_amount}` : ""}</td>
             <td className="num">{qty(o.quantity)}</td>

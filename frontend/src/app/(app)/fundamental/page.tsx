@@ -26,7 +26,7 @@ function Statement({ s, ccy }: { s?: Stmt; ccy?: string }) {
       <tbody>{s.rows.map((r) => (
         <tr key={r.label}><td>{r.label}</td>{r.values.map((v, i) => (
           <td key={i} className="num">{r.label.includes("EPS") ? px(v, 2) : big(v)}
-            {r.yoy_pct[i] != null && <span className={`ml-1 text-[10px] ${tone(r.yoy_pct[i])}`}>{pct(r.yoy_pct[i])}</span>}</td>))}</tr>))}
+            {r.yoy_pct[i] != null && <span className={`ml-1 text-[11px] ${tone(r.yoy_pct[i])}`}>{pct(r.yoy_pct[i])}</span>}</td>))}</tr>))}
       </tbody>
     </table>
   );
@@ -43,9 +43,9 @@ function Bars({ s, label }: { s?: Stmt; label: string }) {
       <div className="flex items-end gap-2 h-24">
         {vals.map((v, i) => (
           <div key={i} className="flex-1 flex flex-col items-center justify-end h-full">
-            <span className="num text-[10px] text-dim">{big(v)}</span>
+            <span className="num text-[11px] text-dim">{big(v)}</span>
             <div className={(v || 0) >= 0 ? "bg-acc w-full" : "bg-down w-full"} style={{ height: `${Math.abs(v || 0) / max * 70}%` }} />
-            <span className="num text-[9.5px] text-faint mt-0.5">{per[i].slice(0, 7)}</span>
+            <span className="num text-[10.5px] text-faint mt-0.5">{per[i].slice(0, 7)}</span>
           </div>))}
       </div>
     </div>
@@ -78,14 +78,14 @@ function Fundamentals() {
         <div className="text-dim">{[data?.profile?.sector, data?.profile?.industry, data?.profile?.country].filter(Boolean).join(" · ")}</div>
         <div className="flex-1" />
         <Link href={`/terminal?symbol=${symbol}`} className="btn">Chart / trade</Link>
-        <span className="text-faint text-[10.5px]">{data ? `${data.source} · retrieved ${dt(data.retrieved_at)}` : ""}</span>
+        <span className="text-faint text-[11.5px]">{data ? `${data.source} · retrieved ${dt(data.retrieved_at)}` : ""}</span>
       </div>
       {error && <div className="col-span-12 panel p-3 text-down">{error}</div>}
       {!data && !error && <div className="col-span-12 panel"><Empty>Loading fundamentals for {symbol}…</Empty></div>}
       {data && <>
         <Panel className="col-span-8" title="Business">
           <div className="p-3 text-dim leading-relaxed max-h-[180px] overflow-auto">{data.profile.summary || "No description from the data provider."}</div>
-          <div className="px-3 pb-2 text-faint text-[11px]">{data.profile.employees ? `${data.profile.employees.toLocaleString()} employees · ` : ""}
+          <div className="px-3 pb-2 text-faint text-[12px]">{data.profile.employees ? `${data.profile.employees.toLocaleString()} employees · ` : ""}
             {data.profile.website ? <a className="text-acc" href={data.profile.website} target="_blank" rel="noreferrer">{data.profile.website}</a> : null}
             {data.profile.currency ? ` · reports in ${data.profile.currency}` : ""}</div>
         </Panel>
@@ -96,7 +96,7 @@ function Fundamentals() {
             <span className="text-dim">Target mean</span><span>{px(s.target_mean)}</span>
             <span className="text-dim">Target range</span><span>{px(s.target_low)} – {px(s.target_high)}</span>
           </div>
-          <div className="px-3 pb-2 text-faint text-[10.5px]">Third-party opinions reported by Yahoo, not advice.</div>
+          <div className="px-3 pb-2 text-faint text-[11.5px]">Third-party opinions reported by Yahoo, not advice.</div>
         </Panel>
         <Panel className="col-span-12" title="Ratios & valuation (ttm)" right={<span className="text-faint">{data.stats_note}</span>}>
           <div className="grid grid-cols-6">

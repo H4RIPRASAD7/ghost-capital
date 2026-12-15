@@ -10,6 +10,8 @@ import { CCYS, cmoney, useDisplayCcy } from "@/lib/ccy";
 import type { Instrument, Quote, Summary } from "@/lib/types";
 import { StatusBadge } from "./ui";
 import WolfLogo from "./WolfLogo";
+import Icon from "./Icon";
+import OfflineBanner from "./OfflineBanner";
 import { homeFor, useMode, type Mode } from "@/lib/mode";
 
 const NAV: { href: string; label: string; key: string; phase?: number }[] = [
@@ -53,12 +55,14 @@ export default function AppShell({ children }: { children: ReactNode }) {
   if (!ready) return null;
   if (mode === "simple") return (
     <div className="h-screen flex flex-col overflow-hidden simple">
+      <OfflineBanner />
       <SimpleTopBar />
       <main className="flex-1 min-w-0 overflow-auto"><div className="max-w-[1100px] mx-auto p-5">{children}</div></main>
     </div>
   );
   return (
     <div className="h-screen flex flex-col overflow-hidden">
+      <OfflineBanner />
       <TopBar />
       <div className="flex flex-1 min-h-0">
         <SideNav />
@@ -77,14 +81,14 @@ function SideNav() {
         return (
           <Link key={n.href} href={n.href}
             className={`flex items-center gap-2 px-3 py-[7px] text-[12px] border-l-2 ${on ? "border-acc bg-navy/60 text-txt" : "border-transparent text-dim hover:text-txt hover:bg-panel2"}`}>
-            <span className="num text-[9.5px] w-5 text-faint">{n.key}</span>
+            <span className="num text-[10.5px] w-5 text-faint">{n.key}</span>
             <span className="flex-1 truncate">{n.label}</span>
             {n.phase && <span className="num text-[9px] text-faint">P{n.phase}</span>}
           </Link>
         );
       })}
       <AlgoGroup path={path} />
-      <div className="mx-3 mt-4 p-2 border border-warn/40 text-warn text-[10.5px] leading-snug">
+      <div className="mx-3 mt-4 p-2 border border-warn/40 text-warn text-[11.5px] leading-snug">
         SIMULATED ENVIRONMENT. Paper money only. Not connected to any broker.
       </div>
     </nav>
@@ -101,8 +105,8 @@ function AlgoGroup({ path }: { path: string }) {
     <div className="mt-1 border-t border-line pt-1">
       <button onClick={() => setOpen(!open)}
         className={`w-full flex items-center gap-2 px-3 py-[7px] text-[12px] border-l-2 ${inAlgo ? "border-acc text-txt" : "border-transparent text-dim hover:text-txt hover:bg-panel2"}`}>
-        <span className="num text-[9.5px] w-5 text-faint">AT</span>
-        <span className="flex-1 text-left truncate font-semibold tracking-normal text-[11px]">ALGORITHMIC TRADING</span>
+        <span className="num text-[10.5px] w-5 text-faint">AT</span>
+        <span className="flex-1 text-left truncate font-semibold tracking-normal text-[12px]">ALGORITHMIC TRADING</span>
         {running > 0 && <span className="num text-[9px] text-up border border-up/40 px-1" title="algorithms running">{running}</span>}
         <span className="text-faint text-[9px]">{open ? "▾" : "▸"}</span>
       </button>
@@ -110,7 +114,7 @@ function AlgoGroup({ path }: { path: string }) {
         const on = path.startsWith(n.href);
         return (
           <Link key={n.href} href={n.href}
-            className={`flex items-center pl-10 pr-3 py-[5px] text-[11.5px] border-l-2 ${on ? "border-acc bg-navy/60 text-txt" : "border-transparent text-dim hover:text-txt hover:bg-panel2"}`}>
+            className={`flex items-center pl-10 pr-3 py-[5px] text-[12.5px] border-l-2 ${on ? "border-acc bg-navy/60 text-txt" : "border-transparent text-dim hover:text-txt hover:bg-panel2"}`}>
             <span className="truncate">{n.label}</span>
           </Link>
         );
@@ -130,11 +134,11 @@ function TopBar() {
         <Link href="/dashboard" className="flex items-center gap-2 shrink-0">
           <WolfLogo size={20} />
           <span className="font-semibold tracking-wide text-[13px]">GHOST<span className="text-acc">CAPITAL</span></span>
-          <span className="border border-warn/50 text-warn text-[9.5px] px-1 num">SIMULATED</span>
+          <span className="border border-warn/50 text-warn text-[10.5px] px-1 num">SIMULATED</span>
         </Link>
         <div className="flex gap-2.5 shrink-0">
           {status?.sessions.map((s) => (
-            <span key={s.market} className="flex items-center gap-1 num text-[10.5px] text-dim"
+            <span key={s.market} className="flex items-center gap-1 num text-[11.5px] text-dim"
               title={`${s.market} ${s.hours}${s.holidays_modelled ? "" : " (holidays not modelled)"}`}>
               <span className={`w-1.5 h-1.5 rounded-full ${s.open ? "bg-up" : "bg-faint"}`} />{s.market}
             </span>
@@ -143,12 +147,12 @@ function TopBar() {
         <SymbolSearch />
         <div className="flex-1" />
         {acct && (
-          <div className="flex gap-4 num text-[11.5px] shrink-0 items-center">
+          <div className="flex gap-4 num text-[12.5px] shrink-0 items-center">
             <span><span className="lbl mr-1.5">Equity</span>{cmoney(acct.equity, ccy, acct.fx)}</span>
             <span className={tone(acct.daily_pnl)}><span className="lbl mr-1.5">Day</span>{cmoney(acct.daily_pnl, ccy, acct.fx, true)}</span>
             <span><span className="lbl mr-1.5">BP</span>{cmoney(acct.buying_power, ccy, acct.fx)}</span>
             <span className="flex border border-line2" title="Display currency for account totals (the account is kept in USD)">
-              {CCYS.map((c) => <button key={c} onClick={() => setCcy(c)} className={`px-1.5 text-[10px] ${ccy === c ? "bg-navy text-txt" : "text-faint hover:text-txt"}`}>{c}</button>)}
+              {CCYS.map((c) => <button key={c} onClick={() => setCcy(c)} className={`px-1.5 text-[11px] ${ccy === c ? "bg-navy text-txt" : "text-faint hover:text-txt"}`}>{c}</button>)}
             </span>
           </div>
         )}
@@ -158,7 +162,7 @@ function TopBar() {
       </div>
       <div className="flex items-center h-7 border-t border-line overflow-x-auto px-3 gap-5">
         {ticker?.map((q) => (
-          <Link key={q.symbol} href={`/terminal?symbol=${encodeURIComponent(q.symbol)}`} className="flex items-center gap-1.5 shrink-0 num text-[11px]">
+          <Link key={q.symbol} href={`/terminal?symbol=${encodeURIComponent(q.symbol)}`} className="flex items-center gap-1.5 shrink-0 num text-[12px]">
             <span className="text-dim">{q.symbol.replace("^", "").replace("=X", "").replace("=F", "")}</span>
             <span>{px(q.last)}</span>
             <span className={tone(q.change_pct)}>{pct(q.change_pct)}</span>
@@ -166,7 +170,7 @@ function TopBar() {
           </Link>
         ))}
         {!ticker && <span className="text-faint">loading market data…</span>}
-        <span className="ml-auto shrink-0 text-faint text-[10px]">Prices labelled LIVE / DLY (delayed) / N/A</span>
+        <span className="ml-auto shrink-0 text-faint text-[11px]">Prices labelled LIVE / DLY (delayed) / N/A</span>
       </div>
     </header>
   );
@@ -203,7 +207,7 @@ function SymbolSearch() {
             <button key={i.symbol} onMouseDown={() => go(i.symbol)} className="w-full flex items-center gap-2 px-2 py-1.5 hover:bg-panel2 text-left">
               <span className="num font-semibold w-24">{i.symbol}</span>
               <span className="flex-1 truncate text-dim">{i.name}</span>
-              <span className="num text-[10px] text-faint">{i.asset_class.toUpperCase()}</span>
+              <span className="num text-[11px] text-faint">{i.asset_class.toUpperCase()}</span>
               {!i.tradable && <span className="num text-[9px] text-faint border border-line2 px-1">VIEW</span>}
             </button>
           ))}
@@ -225,7 +229,7 @@ function Notifications() {
   return (
     <div className="relative" ref={ref}>
       <button className="btn relative" onClick={async () => { setOpen(!open); if (!open && unread) { await api("/api/notifications/read-all", { method: "POST" }); reload(); } }}>
-        Alerts{unread > 0 && <span className="ml-1.5 bg-down text-white num px-1 text-[10px]">{unread}</span>}
+        Alerts{unread > 0 && <span className="ml-1.5 bg-down text-white num px-1 text-[11px]">{unread}</span>}
       </button>
       {open && (
         <div className="absolute right-0 top-full mt-1 w-[360px] max-h-[420px] overflow-auto panel z-50 shadow-xl">
@@ -233,8 +237,8 @@ function Notifications() {
           {data?.map((n) => (
             <div key={n.id} className="px-3 py-2 border-b border-line">
               <div className={n.level === "error" ? "text-down" : n.level === "warn" ? "text-warn" : "text-txt"}>{n.title}</div>
-              {n.body && <div className="text-dim text-[11px] mt-0.5">{n.body}</div>}
-              <div className="text-faint text-[10px] num mt-0.5">{new Date(n.time).toLocaleString()}</div>
+              {n.body && <div className="text-dim text-[12px] mt-0.5">{n.body}</div>}
+              <div className="text-faint text-[11px] num mt-0.5">{new Date(n.time).toLocaleString()}</div>
             </div>
           ))}
         </div>
@@ -265,7 +269,7 @@ function ModeSwitch({ big = false }: { big?: boolean }) {
   const [mode, setMode] = useMode();
   const router = useRouter();
   const go = (m: Mode) => { if (m === mode) return; setMode(m); router.push(homeFor(m)); };
-  const b = big ? "px-3 py-1 text-[12.5px]" : "px-1.5 text-[10.5px]";
+  const b = big ? "px-3 py-1 text-[12.5px]" : "px-1.5 text-[11.5px]";
   return (
     <span className={`flex border border-line2 shrink-0 ${big ? "rounded-full overflow-hidden" : ""}`}
       title="Simple = plain-English pages for beginners. Pro = the full trading terminal.">
@@ -279,9 +283,9 @@ function ModeSwitch({ big = false }: { big?: boolean }) {
 }
 
 const SIMPLE_NAV = [
-  { href: "/simple", label: "🏠 Home" },
-  { href: "/simple/trade", label: "🛒 Buy & Sell" },
-  { href: "/simple/robots", label: "🤖 Robots" },
+  { href: "/simple", label: "Home", icon: "home" },
+  { href: "/simple/trade", label: "Buy & Sell", icon: "cart" },
+  { href: "/simple/robots", label: "Robots", icon: "bot" },
 ];
 
 function SimpleTopBar() {
@@ -294,12 +298,12 @@ function SimpleTopBar() {
           <WolfLogo size={30} />
           <span className="font-semibold text-[16px]">Ghost<span className="text-acc">Capital</span></span>
         </Link>
-        <span className="text-warn text-[11.5px] border border-warn/40 rounded-full px-2 py-0.5" title="No real money is used. Nothing is sent to a real broker.">Practice money, not real</span>
+        <span className="text-warn text-[12.5px] border border-warn/40 rounded-full px-2 py-0.5" title="No real money is used. Nothing is sent to a real broker.">Practice money, not real</span>
         <nav className="flex gap-1">
           {SIMPLE_NAV.map((n) => {
             const on = n.href === "/simple" ? path === "/simple" : path.startsWith(n.href);
             return <Link key={n.href} href={n.href}
-              className={`px-3 py-1.5 rounded-lg text-[14px] ${on ? "bg-navy text-txt" : "text-dim hover:text-txt hover:bg-panel2"}`}>{n.label}</Link>;
+              className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-[14px] ${on ? "bg-navy text-txt" : "text-dim hover:text-txt hover:bg-panel2"}`}><Icon name={n.icon} size={16} className={on ? "text-acc" : ""} />{n.label}</Link>;
           })}
         </nav>
         <div className="flex-1" />

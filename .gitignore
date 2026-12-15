@@ -8,3 +8,5 @@ frontend/.next/
 frontend/next-env.d.ts
 frontend/tsconfig.tsbuildinfo
 backend/uploads/
+scripts/backend_restarts.log
+scripts/run.id

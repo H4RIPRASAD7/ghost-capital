@@ -12,7 +12,7 @@ import { StatusBadge } from "./ui";
 const INTERVALS = ["1m", "5m", "15m", "30m", "1h", "4h", "1d", "1w", "1M"] as const;
 const TYPES = ["candles", "ohlc", "line", "area"] as const;
 const IND = ["SMA", "EMA", "BB", "VWAP", "RSI", "MACD", "ATR", "STOCH", "ADX", "OBV"] as const;
-const COLORS = ["#3d8bfd", "#f0b90b", "#b77cff", "#22c3e6", "#ff7f50", "#9acd32", "#e88cc8", "#cfd6df"];
+const COLORS = ["#86a9d9", "#f0b90b", "#b77cff", "#22c3e6", "#ff7f50", "#9acd32", "#e88cc8", "#cfd6df"];
 const UP = "#16c784", DOWN = "#ea3943";
 
 type Drawings = { hlines: number[]; trends: { t1: number; p1: number; t2: number; p2: number }[]; marks: { time: number; price: number; type: "entry" | "exit" }[] };
@@ -169,7 +169,7 @@ export default function ChartWorkspace({ symbol, tall = false }: { symbol: strin
           shape: f.side === "BUY" ? "arrowUp" : "arrowDown", text: `${f.side === "BUY" ? "B" : "S"} ${f.quantity}@${f.price.toFixed(2)}` });
       });
       layout.drawings.marks.forEach((m) => mk.push({ time: m.time as UTCTimestamp, position: m.type === "entry" ? "belowBar" : "aboveBar",
-        color: m.type === "entry" ? "#3d8bfd" : "#f0b90b", shape: "circle", text: m.type === "entry" ? "ENTRY" : "EXIT" }));
+        color: m.type === "entry" ? "#86a9d9" : "#f0b90b", shape: "circle", text: m.type === "entry" ? "ENTRY" : "EXIT" }));
       mk.sort((a, b) => (a.time as number) - (b.time as number));
       createSeriesMarkers(main, mk);
     }
@@ -203,7 +203,7 @@ export default function ChartWorkspace({ symbol, tall = false }: { symbol: strin
 
   return (
     <div className="flex flex-col h-full min-h-0">
-      <div className="flex flex-wrap items-center gap-1 px-2 py-1 border-b border-line text-[11px]">
+      <div className="flex flex-wrap items-center gap-1 px-2 py-1 border-b border-line text-[12px]">
         {INTERVALS.map((i) => <button key={i} onClick={() => setLayout((L) => ({ ...L, interval: i }))}
           className={`num px-1.5 py-0.5 ${layout.interval === i ? "bg-navy text-txt" : "text-dim hover:text-txt"}`}>{i}</button>)}
         <span className="w-px h-4 bg-line mx-1" />
@@ -213,7 +213,7 @@ export default function ChartWorkspace({ symbol, tall = false }: { symbol: strin
         <span className="w-px h-4 bg-line mx-1" />
         {IND.map((n) => <button key={n} onClick={() => toggleInd(n)} className={`num px-1.5 py-0.5 ${layout.inds.includes(n) ? "bg-acc/20 text-acc" : "text-dim hover:text-txt"}`}>{n}</button>)}
       </div>
-      <div className="flex flex-wrap items-center gap-1 px-2 py-1 border-b border-line text-[11px]">
+      <div className="flex flex-wrap items-center gap-1 px-2 py-1 border-b border-line text-[12px]">
         <span className="lbl mr-1">Draw</span>
         {([["hline", "S/R level"], ["trend", "Trendline"], ["entry", "Entry mark"], ["exit", "Exit mark"]] as const).map(([k, l]) =>
           <button key={k} onClick={() => { setMode(mode === k ? null : k); setPending(null); }} className={`px-1.5 py-0.5 ${mode === k ? "bg-warn/20 text-warn" : "text-dim hover:text-txt"}`}>{l}</button>)}
@@ -235,10 +235,10 @@ export default function ChartWorkspace({ symbol, tall = false }: { symbol: strin
         {!loading && !bars.length && (
           <div className="absolute inset-0 flex items-center justify-center text-center text-dim p-6">
             <div>No price history available for {symbol} at {layout.interval}.<br />
-              <span className="text-faint text-[11px]">{meta.error || "The data provider returned nothing. Nothing is shown rather than made-up data."}</span></div>
+              <span className="text-faint text-[12px]">{meta.error || "The data provider returned nothing. Nothing is shown rather than made-up data."}</span></div>
           </div>
         )}
-        {meta.note && <div className="absolute left-2 top-1 text-[10px] text-faint">{meta.note}</div>}
+        {meta.note && <div className="absolute left-2 top-1 text-[11px] text-faint">{meta.note}</div>}
       </div>
     </div>
   );

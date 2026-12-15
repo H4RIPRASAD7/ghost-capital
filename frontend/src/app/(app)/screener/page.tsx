@@ -77,7 +77,7 @@ export default function Screener() {
                 ) : (
                   <input className="inp w-20 num" value={f.value} onChange={(e) => set({ value: e.target.value })} />
                 )}
-                <span className="text-faint w-6 text-[10px]">{m?.unit && !m.unit.includes("/") && m.unit !== "bool" ? m.unit : ""}</span>
+                <span className="text-faint w-6 text-[11px]">{m?.unit && !m.unit.includes("/") && m.unit !== "bool" ? m.unit : ""}</span>
                 <button className="text-faint hover:text-down" onClick={() => setFilters(filters.filter((_, j) => j !== i))}>✕</button>
               </div>);
           })}
@@ -86,7 +86,7 @@ export default function Screener() {
             <button className="btn !bg-acc/20 !border-acc/60" onClick={() => run()}>Run screen</button>
           </div>
           {err && <div className="text-down">{err}</div>}
-          <div className="border-t border-line pt-2 text-faint text-[11px] leading-snug space-y-1">
+          <div className="border-t border-line pt-2 text-faint text-[12px] leading-snug space-y-1">
             <div>Universe: US stocks and ETFs in the app ({status?.rows ?? 0} with data). Add more by looking a symbol up in the search bar.</div>
             <div>Data: Yahoo Finance. Updated {status?.last_updated ? ago(status.last_updated) : "never"}{status?.running ? ` · refreshing ${status.done}/${status.total}` : ""}.
               {" "}<button className="text-acc" disabled={status?.running} onClick={async () => { await api("/api/research/screener/refresh", { method: "POST" }); reloadStatus(); }}>Refresh now</button></div>
@@ -104,7 +104,7 @@ export default function Screener() {
               <tbody>{res.rows.map((r) => (
                 <tr key={r.symbol}>
                   <td><Link href={`/fundamental?symbol=${r.symbol}`} className="num font-semibold hover:text-acc">{r.symbol}</Link>
-                    <span className="text-faint ml-1.5 text-[10.5px]">{(r.sector || r.asset_class || "").slice(0, 14)}</span></td>
+                    <span className="text-faint ml-1.5 text-[11.5px]">{(r.sector || r.asset_class || "").slice(0, 14)}</span></td>
                   {COLS.map(([k, , fmt]) => <td key={k} className={`num ${["change_1d", "pct_from_52w_high", "revenue_growth"].includes(k) ? tone(r[k]) : ""}`}>{fmt(r[k])}</td>)}
                 </tr>))}</tbody>
             </table>)}

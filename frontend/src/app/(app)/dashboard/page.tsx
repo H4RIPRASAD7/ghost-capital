@@ -88,7 +88,7 @@ export default function Dashboard() {
               <div><div className="text-dim text-[18px]">{b.unchanged}</div><div className="lbl">Unch</div></div>
               <div><div className="text-down text-[18px]">{b.decliners}</div><div className="lbl">Dec</div></div>
             </div>
-            <div className="text-faint text-[11px]">A/D ratio {b.decliners ? (b.advancers / b.decliners).toFixed(2) : "—"} · {b.priced} priced. Breadth of the tracked list only, not the whole exchange.</div>
+            <div className="text-faint text-[12px]">A/D ratio {b.decliners ? (b.advancers / b.decliners).toFixed(2) : "—"} · {b.priced} priced. Breadth of the tracked list only, not the whole exchange.</div>
           </div>
         )}
       </Panel>
@@ -97,10 +97,10 @@ export default function Dashboard() {
         <div className="p-2 grid grid-cols-11 gap-1">
           {Object.entries(bySector).map(([sec, items]) => (
             <div key={sec} className="space-y-1">
-              <div className="text-[10px] text-faint truncate uppercase tracking-wide">{sec}</div>
+              <div className="text-[11px] text-faint truncate uppercase tracking-wide">{sec}</div>
               {items.map((h) => (
                 <Link key={h.symbol} href={`/terminal?symbol=${h.symbol}`} title={h.name}
-                  className="block px-1.5 py-1.5 num text-[11px]" style={{ background: heat(h.change_pct) }}>
+                  className="block px-1.5 py-1.5 num text-[12px]" style={{ background: heat(h.change_pct) }}>
                   <div className="font-semibold">{h.symbol}</div>
                   <div>{h.change_pct === null ? "N/A" : pct(h.change_pct)}</div>
                 </Link>

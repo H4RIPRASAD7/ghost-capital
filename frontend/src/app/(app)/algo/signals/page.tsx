@@ -29,7 +29,7 @@ export default function Signals() {
                 <td className={`num ${s.action.startsWith("ENTER_LONG") ? "text-up" : s.action.startsWith("ENTER_SHORT") ? "text-down" : "text-warn"}`}>{s.action.replace("_", " ")}</td>
                 <td className="num text-faint">{new Date(s.bar_time * 1000).toLocaleString()}</td><td className="num">{s.price?.toFixed(4)}</td>
                 <td className={s.status === "EXECUTED" ? "text-up" : s.status === "REJECTED" ? "text-down" : "text-dim"}>{s.status}</td>
-                <td className="!text-left text-[11px] text-dim max-w-[420px] truncate" title={s.reason || JSON.stringify(s.details)}>
+                <td className="!text-left text-[12px] text-dim max-w-[420px] truncate" title={s.reason || JSON.stringify(s.details)}>
                   {s.reason || (s.details?.qty ? `qty ${s.details.qty}, stop ${s.details.stop}${s.details.target ? `, target ${s.details.target}` : ""}, risk $${s.details.risk_usd}` : "")}</td>
                 <td className="num">{s.order_id ? `#${s.order_id}` : "—"}</td>
               </tr>))}</tbody></table>)}

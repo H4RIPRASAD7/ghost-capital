@@ -48,11 +48,11 @@ export default function Risk() {
           <Stat label="Current drawdown" value={pct(p.current_drawdown_pct)} cls={tone(p.current_drawdown_pct)} />
           <Stat label="Days of history" value={p.days} />
         </div>
-        {p.days < 10 && <div className="px-3 py-1.5 text-faint text-[11px] border-t border-line">{p.note} Ratios need more history to mean much.</div>}
+        {p.days < 10 && <div className="px-3 py-1.5 text-faint text-[12px] border-t border-line">{p.note} Ratios need more history to mean much.</div>}
       </Panel>
       <Panel className="col-span-8" title="Equity and drawdown">
         {r.equity.length < 2 ? <Empty>Not enough equity history yet.</Empty> : <>
-          <MiniChart area series={[{ name: "Equity", color: "#3d8bfd", data: r.equity }]} height={180} />
+          <MiniChart area series={[{ name: "Equity", color: "#86a9d9", data: r.equity }]} height={180} />
           <MiniChart pct series={[{ name: "Drawdown", color: "#ea3943", data: r.drawdown }]} height={100} /></>}
       </Panel>
       <Panel className="col-span-4" title="Value at Risk (1 day)" right={<span className="text-faint">current holdings</span>}>
@@ -64,7 +64,7 @@ export default function Risk() {
               <tr><td>Expected shortfall</td><td>{money(v95.expected_shortfall)}</td><td>{money(v99.expected_shortfall)}</td></tr>
             </tbody></table>
             <div className="text-[12px]"><span className="text-dim">Portfolio volatility (ann.): </span>{pct(r.var.portfolio_vol_pct, false)}</div>
-            <div className="text-faint text-[10.5px] font-sans">{r.var.method} {v95.observations} days.{r.var.missing_history?.length ? ` No history for: ${r.var.missing_history.join(", ")}.` : ""}</div>
+            <div className="text-faint text-[11.5px] font-sans">{r.var.method} {v95.observations} days.{r.var.missing_history?.length ? ` No history for: ${r.var.missing_history.join(", ")}.` : ""}</div>
           </div>)}
       </Panel>
       <Panel className="col-span-5" title="Trade statistics" right={<span className="text-faint">closed trades, net of costs</span>}>
@@ -94,7 +94,7 @@ export default function Risk() {
       <Panel className="col-span-3" title="Risk limits" right={<span className="text-faint">warn, not block</span>}>
         <div className="p-2 space-y-1.5">
           {LIMITS.map(([k, l]) => (
-            <label key={k} className="flex items-center justify-between gap-2"><span className="text-dim text-[11px]">{l}</span>
+            <label key={k} className="flex items-center justify-between gap-2"><span className="text-dim text-[12px]">{l}</span>
               <input className="inp !py-0.5 w-16 num text-right" value={vals[k] ?? ""} onChange={(e) => setVals({ ...vals, [k]: e.target.value })} /></label>))}
           <button className="btn" onClick={saveLimits}>Save limits</button>{msg && <span className="ml-2 text-dim">{msg}</span>}
         </div>

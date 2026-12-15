@@ -5,13 +5,14 @@ import Link from "next/link";
 import { api } from "@/lib/api";
 import { usePoll } from "@/lib/hooks";
 import { cmoney, useDisplayCcy } from "@/lib/ccy";
-import { ago, tone } from "@/lib/format";
+import { ago, arrow, tone } from "@/lib/format";
 import type { Summary } from "@/lib/types";
 import type { AlgoT } from "@/components/Algo";
 import { splitRecent, RECENT_HOURS } from "@/lib/recent";
 import { CAREFUL, Hint, ROBOTS, SCard, localMoney, robotName, useNames } from "@/components/Simple";
-import { MARKETS, TESTED, playName, playsFor, type MarketKey } from "@/lib/playbook";
+import { MARKETS, TESTED, playIcon, playName, playsFor, type MarketKey } from "@/lib/playbook";
 import ReportCard from "@/components/ReportCard";
+import Icon, { IconTile } from "@/components/Icon";
 
 type Sig = { id: number; algo: string | null; symbol: string; action: string; price: number | null; status: string; reason: string | null; time: string };
 
@@ -35,19 +36,19 @@ export default function Robots() {
     <div className="space-y-5">
       <SCard>
         <div className="flex items-start gap-4">
-          <div className="text-[34px]">🤖</div>
+          <IconTile name="bot" size={26} />
           <div className="flex-1">
             <h1 className="text-[20px] font-semibold">Robots</h1>
             <Hint>A robot watches a list of companies for you. When its rule says "now", it buys, and it always sets a safety net that sells automatically if the price drops too far. It uses the same practice money as you, and everything it does shows up on your Home page.</Hint>
           </div>
-          {!creating && <button className="s-btn s-pri" onClick={() => setCreating(true)}>+ New robot</button>}
+          {!creating && <button className="s-btn s-pri" onClick={() => setCreating(true)}><Icon name="plus" size={15} className="mr-1 -mt-0.5" />New robot</button>}
         </div>
       </SCard>
 
       {creating && <NewRobot onClose={() => setCreating(false)} onDone={() => { setCreating(false); reload(); }} />}
 
       {active.map((a) => <RobotCard key={a.id} a={a} m={m} onDone={reload} />)}
-      {algos && !active.length && !creating && <SCard><Hint>{inactive.length ? "No robots are switched on right now." : "You haven't made any robots yet."} Press <b>+ New robot</b> to pick one.</Hint></SCard>}
+      {algos && !active.length && !creating && <SCard><Hint>{inactive.length ? "No robots are switched on right now." : "You haven't made any robots yet."} Press <b><Icon name="plus" size={15} className="mr-1 -mt-0.5" />New robot</b> to pick one.</Hint></SCard>}
       {inactive.length > 0 && (
         <div>
           <button className="text-acc text-[13px]" onClick={() => setShowStopped(!showStopped)}>
@@ -80,7 +81,7 @@ function SignalList({ items, names, withDate = false }: { items: Sig[]; names: R
     <div className="divide-y divide-line">
       {items.map((g) => (
         <div key={g.id} className="flex items-center gap-3 py-2.5">
-          <span>{g.status === "EXECUTED" ? (g.action.startsWith("ENTER") ? "🟢" : "🔴") : g.status === "REJECTED" ? "⚠️" : g.status === "PENDING" ? "⏳" : "💭"}</span>
+          <SigIcon g={g} />
           <span className="flex-1">{sentence(g, names[g.symbol] || g.symbol)}</span>
           <span className="text-faint text-[12px]">{g.algo} · {withDate ? new Date(g.time).toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : ago(g.time)}</span>
         </div>
@@ -129,7 +130,7 @@ function RobotCard({ a, m, onDone }: { a: AlgoT; m: (v: number | null | undefine
   return (
     <SCard>
       <div className="flex items-start gap-4">
-        <div className="text-[30px]">{robot?.emoji || "🤖"}</div>
+        <IconTile name={playIcon(a.strategy, a.params) || robot?.icon || "bot"} size={22} tone={a.status === "RUNNING" ? "acc" : "dim"} />
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-3">
             <span className="text-[17px] font-semibold">{a.name}</span>
@@ -142,16 +143,25 @@ function RobotCard({ a, m, onDone }: { a: AlgoT; m: (v: number | null | undefine
           <div className="flex gap-8 mt-3">
             <div><div className="text-faint text-[12px]">Holding now</div><div className="num text-[16px]">{a.open_positions}</div></div>
             <div><div className="text-faint text-[12px]">Finished trades</div><div className="num text-[16px]">{a.closed_trades}</div></div>
-            <div><div className="text-faint text-[12px]">Profit so far</div><div className={`num text-[16px] ${tone(profit)}`}>{m(profit, true)}</div></div>
+            <div><div className="text-faint text-[12px]">Profit so far</div><div className={`num text-[16px] ${tone(profit)}`}>{arrow(profit)}{m(profit, true)}</div></div>
             <div><div className="text-faint text-[12px]">Last check</div><div className="text-[14px]">{a.last_tick_at ? ago(a.last_tick_at) : "not yet"}</div></div>
           </div>
+          {a.budget_usd ? (
+            <div className="mt-3 max-w-[420px]">
+              <div className="flex justify-between text-[12px] text-faint"><span>Budget used</span>
+                <span className="num">{m(a.invested_usd)} of {m(a.budget_usd)} ({a.risk?.budget_pct}% of your money)</span></div>
+              <div className="h-1.5 rounded-full bg-line mt-1 overflow-hidden">
+                <div className="h-full bg-acc rounded-full" style={{ width: `${Math.min(100, (a.invested_usd / a.budget_usd) * 100)}%` }} />
+              </div>
+            </div>
+          ) : null}
         </div>
         <div className="flex flex-col gap-2 w-[170px]">
-          {a.status === "STOPPED" && <button disabled={busy} className="s-btn s-buy" onClick={() => act("start")}>▶ Turn on</button>}
-          {a.status === "RUNNING" && <button disabled={busy} className="s-btn" onClick={() => act("pause")}>❚❚ Pause</button>}
-          {a.status === "PAUSED" && <button disabled={busy} className="s-btn s-buy" onClick={() => act("resume")}>▶ Resume</button>}
-          {a.status === "RUNNING" && <button disabled={busy} className="s-btn" onClick={() => act("run-now")}>↻ Check now</button>}
-          {a.status !== "STOPPED" && !askStop && <button disabled={busy} className="s-btn" onClick={() => setAskStop(true)}>■ Turn off</button>}
+          {a.status === "STOPPED" && <button disabled={busy} className="s-btn s-buy" onClick={() => act("start")}><Icon name="play" size={14} className="mr-1.5 -mt-0.5" />Turn on</button>}
+          {a.status === "RUNNING" && <button disabled={busy} className="s-btn" onClick={() => act("pause")}><Icon name="pause" size={14} className="mr-1.5 -mt-0.5" />Pause</button>}
+          {a.status === "PAUSED" && <button disabled={busy} className="s-btn s-buy" onClick={() => act("resume")}><Icon name="play" size={14} className="mr-1.5 -mt-0.5" />Resume</button>}
+          {a.status === "RUNNING" && <button disabled={busy} className="s-btn" onClick={() => act("run-now")}><Icon name="refresh" size={14} className="mr-1.5 -mt-0.5" />Check now</button>}
+          {a.status !== "STOPPED" && !askStop && <button disabled={busy} className="s-btn" onClick={() => setAskStop(true)}><Icon name="stop" size={14} className="mr-1.5 -mt-0.5" />Turn off</button>}
         </div>
       </div>
       {askStop && (
@@ -175,6 +185,7 @@ function NewRobot({ onClose, onDone }: { onClose: () => void; onDone: () => void
   const plays = playsFor(market);
   const [pick, setPick] = useState<string>("");
   const [care, setCare] = useState("normal");
+  const [share, setShare] = useState(25);
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -189,8 +200,10 @@ function NewRobot({ onClose, onDone }: { onClose: () => void; onDone: () => void
       const a = await api<AlgoT>("/api/algo/algos", { method: "POST", body: {
         name: name.trim() || `${mk.short} ${play.name}`, strategy: play.strategy, params: play.params, symbols: mk.symbols,
         interval: "1d", direction: "long",
-        risk: { risk_per_trade_pct: c.risk, max_positions: c.maxPos, max_order_pct: c.maxOrder,
-                stop_type: "atr", stop_value: play.stop, target_value: 0 } } });
+        risk: { risk_per_trade_pct: c.risk, max_positions: Math.min(c.maxPos, mk.symbols.length),
+                // spread the budget over the positions it can hold, never more per order than the careful level allows
+                max_order_pct: Math.max(1, Math.min(c.maxOrder, Math.round((share / Math.min(c.maxPos, mk.symbols.length)) * 10) / 10)),
+                budget_pct: share, stop_type: "atr", stop_value: play.stop, target_value: 0 } } });
       await api(`/api/algo/algos/${a.id}/start`, { method: "POST" });
       onDone();
     } catch (e: any) { setErr(e.message); setBusy(false); }
@@ -218,7 +231,7 @@ function NewRobot({ onClose, onDone }: { onClose: () => void; onDone: () => void
               {plays.map((p) => (
                 <button key={p.id} className="s-pick" data-on={play?.id === p.id} onClick={() => setPick(p.id)}>
                   <div className="flex items-center gap-2">
-                    <span className="font-semibold text-[14.5px]">{p.emoji} {p.name}</span>
+                    <span className="font-semibold text-[14.5px] flex items-center gap-2"><Icon name={p.icon} size={17} className="text-acc" />{p.name}</span>
                     <span className="ml-auto text-[11px] rounded-full px-2 py-0.5 border border-line2 text-dim">#{p.stats.rank}</span>
                   </div>
                   <div className="text-[13px] mt-1">{p.what}</div>
@@ -240,19 +253,30 @@ function NewRobot({ onClose, onDone }: { onClose: () => void; onDone: () => void
           </div>
         </div>
         <div>
-          <div className="text-[14px] font-medium mb-2">4. Give it a name (optional)</div>
+          <div className="text-[14px] font-medium mb-1">4. How much of your money can it use?</div>
+          <div className="text-faint text-[12px] mb-2">Its budget. It never has more than this invested at once, so several robots can share your account fairly.</div>
+          <div className="grid grid-cols-4 gap-3">
+            {[10, 25, 40, 100].map((v) => (
+              <button key={v} className="s-pick text-center" data-on={share === v} onClick={() => setShare(v)}>
+                <div className="font-semibold">{v === 100 ? "All of it" : `${v}%`}</div>
+              </button>
+            ))}
+          </div>
+        </div>
+        <div>
+          <div className="text-[14px] font-medium mb-2">5. Give it a name (optional)</div>
           <input className="s-inp w-[320px]" placeholder={play ? `${mk.short} ${play.name}` : ""} value={name} onChange={(e) => setName(e.target.value)} maxLength={60} />
         </div>
         {play && (
           <div className="rounded-lg bg-panel2 p-3 text-[13px] text-dim">
             Once a day, after each close, <b className="text-txt">{name.trim() || `${mk.short} ${play.name}`}</b> checks {mk.symbols.length} {market === "crypto" ? "coins" : "stocks and funds"}.
             When its rule fires it buys at the next open, risking about {c.risk}% of your money on that trade, with a wide safety net ({play.stop}× the normal daily move) underneath.
-            It holds up to {c.maxPos} at once and pauses itself if it loses more than 2% of your money in a day.
+            It holds up to {Math.min(c.maxPos, mk.symbols.length)} at once, never has more than {share}% of your money invested, and pauses itself if it loses more than 2% of your money in a day.
           </div>
         )}
         {err && <div className="text-down">{err}</div>}
         <div className="flex gap-2">
-          <button disabled={busy || !play} className="s-btn s-buy" onClick={create}>{busy ? "Starting…" : "▶ Create and turn on"}</button>
+          <button disabled={busy || !play} className="s-btn s-buy" onClick={create}>{busy ? "Starting…" : <><Icon name="play" size={14} className="mr-1.5 -mt-0.5" />Create and turn on</>}</button>
           <button className="s-btn" onClick={onClose}>Cancel</button>
         </div>
       </div>
@@ -260,3 +284,10 @@ function NewRobot({ onClose, onDone }: { onClose: () => void; onDone: () => void
   );
 }
 
+
+function SigIcon({ g }: { g: Sig }) {
+  if (g.status === "EXECUTED") return g.action.startsWith("ENTER") ? <IconTile name="arrowUp" size={14} tone="up" /> : <IconTile name="arrowDown" size={14} tone="down" />;
+  if (g.status === "REJECTED") return <IconTile name="alert" size={14} tone="down" />;
+  if (g.status === "PENDING") return <IconTile name="clock" size={14} tone="dim" />;
+  return <IconTile name="thought" size={14} tone="dim" />;
+}

@@ -226,3 +226,27 @@ def test_backtest_capital_is_converted_to_the_instrument_currency():
     assert 5_000_000 < gbp < 12_000_000          # pence
     assert 5_000_000 < bt.local_capital(100000, "INR") < 12_000_000  # rupees
     assert bt.local_capital(100000, "USD") == 100000
+
+
+def test_budget_caps_what_a_robot_can_invest(client, user, prices):
+    prices.prices["BTC-USD"] = D("115")
+    prices.bars["BTC-USD"] = hourly_bars()
+    cfg = {**ALGO, "risk": {"risk_per_trade_pct": 5, "stop_type": "pct", "stop_value": 2, "max_order_pct": 50, "budget_pct": 3}}
+    aid = client.post("/api/algo/algos", json=cfg, headers=user).json()["id"]
+    client.post(f"/api/algo/algos/{aid}/start", headers=user)
+    client.post(f"/api/algo/algos/{aid}/run-now", headers=user)
+    a = [x for x in client.get("/api/algo/algos", headers=user).json() if x["id"] == aid][0]
+    assert a["open_positions"] == 1
+    assert a["invested_usd"] <= 3000 * 1.01          # 3% of a $100k account
+    assert a["budget_usd"] is not None and abs(a["budget_usd"] - 3000) < 100
+
+
+def test_daily_robots_keep_running_after_restart(client, user, prices):
+    prices.prices["BTC-USD"] = D("115")
+    hourly = client.post("/api/algo/algos", json=ALGO, headers=user).json()["id"]
+    daily = client.post("/api/algo/algos", json={**ALGO, "name": "daily", "interval": "1d"}, headers=user).json()["id"]
+    for aid in (hourly, daily):
+        client.post(f"/api/algo/algos/{aid}/start", headers=user)
+    runner.pause_on_restart()
+    st = {a["id"]: a["status"] for a in client.get("/api/algo/algos", headers=user).json()}
+    assert st[hourly] == "PAUSED" and st[daily] == "RUNNING"

@@ -45,6 +45,7 @@ DEFAULT_RISK = {
     "max_positions": 5,          # open symbols at once for this algo
     "max_daily_loss_pct": 2.0,   # auto-pause when this algo loses this much of equity today
     "max_order_pct": 20.0,       # cap one order's value at this % of equity
+    "budget_pct": 0.0,           # most of the account this algo may have invested at once (% of equity, 0 = no cap)
     "allow_manual_overlap": False,
 }
 
@@ -89,7 +90,8 @@ def normalise_config(db: Session, user_id: int, cfg: dict) -> dict:
             raise AlgoError(f"{s} is view-only and cannot be traded")
     risk = {**DEFAULT_RISK, **(cfg.get("risk") or {})}
     bounds = {"risk_per_trade_pct": (0.05, 10), "stop_value": (0.1, 50), "target_value": (0, 50),
-              "max_positions": (1, 50), "max_daily_loss_pct": (0.1, 50), "max_order_pct": (1, 100)}
+              "max_positions": (1, 50), "max_daily_loss_pct": (0.1, 50), "max_order_pct": (1, 100),
+              "budget_pct": (0, 100)}
     for k, (lo, hi) in bounds.items():
         v = float(risk[k])
         if not lo <= v <= hi:
@@ -234,10 +236,14 @@ async def flatten_algo(db: Session, algo: Algorithm, reason: str) -> list[dict]:
 
 
 def pause_on_restart():
-    """Algos never resume trading by themselves after the backend restarts."""
+    """After a backend restart, intraday algos pause until you resume them. Daily (1d) algos keep running: they
+    only act on completed daily bars and each signal can trade once, so a restart cannot make them double-trade."""
     with SessionLocal() as db:
         for a in db.scalars(select(Algorithm).where(Algorithm.status == "RUNNING")):
-            set_status(db, a, "PAUSED", "backend restarted: resume when you are ready")
+            if a.interval == "1d":
+                write_log(db, a, a.user_id, "info", "RESTART", "backend restarted: daily robot carried on automatically")
+            else:
+                set_status(db, a, "PAUSED", "backend restarted: resume when you are ready")
         db.commit()
 
 
@@ -375,7 +381,8 @@ async def _enter(db, algo, acct, inst, quote, marks, sig, action, s, skip):
         return skip("you hold or have a working manual order in this symbol (overlap is off for this algo)")
     if not risk["allow_manual_overlap"] and algo_net != 0:
         return skip("another algorithm already holds this symbol")
-    open_syms = sum(1 for b in algo_book(db, algo.id)["positions"].values() if b["qty"] != 0)
+    book = algo_book(db, algo.id)["positions"]
+    open_syms = sum(1 for b in book.values() if b["qty"] != 0)
     if open_syms >= risk["max_positions"]:
         return skip(f"max positions reached ({int(risk['max_positions'])})")
     breaches = limits.check(db, acct, marks)
@@ -403,6 +410,16 @@ async def _enter(db, algo, acct, inst, quote, marks, sig, action, s, skip):
     qty = core.round_qty(min(qty, cap), inst.asset_class)
     if qty <= 0:
         return skip("position size rounds to zero (raise risk per trade or max order %)")
+    budget_pct = Decimal(str(risk.get("budget_pct") or 0))
+    if budget_pct > 0:
+        # Budget = the most this robot may have invested (at cost) at once, as a share of the account.
+        budget = equity * budget_pct / 100
+        used = sum((abs(b["qty"]) * b["cpu"] for b in book.values()), D0)
+        room = budget - used
+        if qty * px * rate * Decimal("1.01") > room:
+            qty = core.round_qty(max(room, D0) / (px * rate * Decimal("1.01")), inst.asset_class)
+            if qty <= 0:
+                return skip(f"budget used up (${used:,.0f} of ${budget:,.0f} invested)")
     if not acct.margin_enabled:
         state = eng.account_state(db, acct, marks)[0]
         cash_free = core.buying_power(state, False, eng.reserved_notional(db, acct, marks))

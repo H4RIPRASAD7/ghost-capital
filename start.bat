@@ -1,7 +1,15 @@
 @echo off
-REM Paper Trading Terminal - Windows launcher. Needs Python 3.11-3.13 and Node.js 20+.
+REM Ghost Capital - Windows launcher. Needs Python 3.11-3.13 and Node.js 20+.
+REM   start.bat          normal start, opens the browser
+REM   start.bat /quiet   used by auto-start: minimised windows, no browser
 cd /d %~dp0
-title Paper Terminal setup
+set QUIET=
+if /I "%~1"=="/quiet" set QUIET=1
+title Ghost Capital setup
+
+REM Each launch gets an id. Windows from an older launch see a newer id and close instead of restarting.
+set RUNID=%RANDOM%%RANDOM%
+> "%~dp0scripts\run.id" echo %RUNID%
 
 REM Stop a previous run of this app (only python/node processes on ports 8000 and 3000)
 call :freeport 8000
@@ -27,15 +35,26 @@ backend\.venv\Scripts\python scripts\setup_env.py
 where node >nul 2>&1
 if errorlevel 1 ( echo Node.js is not installed. Get the LTS version from nodejs.org, then run start.bat again. & pause & exit /b 1 )
 
-start "Paper Terminal backend" cmd /k "cd /d %~dp0backend && .venv\Scripts\python -m uvicorn app.main:app --host 127.0.0.1 --port 8000"
+REM -----------------------------------------------------------------------------------------------------------------------------------------------------
+if not defined RUNID exit
+REM Backend runs in its own window and restarts itself if it ever stops.
+if defined QUIET ( start "Ghost Capital backend" /min cmd /k call "%~dp0scripts\run_backend.bat" %RUNID% ) else ( start "Ghost Capital backend" cmd /k call "%~dp0scripts\run_backend.bat" %RUNID% )
 cd frontend
 if not exist node_modules ( echo Installing frontend packages... & call npm install --no-audit --no-fund )
-start "" cmd /c "timeout /t 12 >nul && start http://localhost:3000"
+if not defined QUIET start "" cmd /c "timeout /t 12 >nul && start http://localhost:3000"
+title Ghost Capital website
 echo.
-echo Paper Terminal is starting. Your browser will open http://localhost:3000
-echo Keep this window and the backend window open while you use it.
+echo Ghost Capital is starting at http://localhost:3000
+echo Keep this window and the backend window open while you use it. Both restart themselves if they stop.
+:frontend
 call npm run dev
-exit /b
+set CUR=
+set /p CUR=<"%~dp0scripts\run.id"
+if not "%CUR%"=="%RUNID%" exit
+echo.
+echo The website stopped. Restarting in 5 seconds (close this window to stop it for good)...
+timeout /t 5 /nobreak >nul
+goto frontend
 
 :freeport
 for /f "tokens=5" %%P in ('netstat -ano ^| findstr /C:":%1 " ^| findstr LISTENING') do (

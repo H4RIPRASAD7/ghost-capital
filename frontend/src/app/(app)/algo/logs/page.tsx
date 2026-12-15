@@ -25,7 +25,7 @@ export default function Logs() {
         {!data ? <Empty>Loading…</Empty> : !rows.length ? <Empty>{view === "recent" && parts.archive.length ? `Nothing in the last ${RECENT_HOURS} hours. Older entries (${parts.archive.length}) are in the archive.` : "Nothing logged yet."}</Empty> : (
           <table className="tbl"><thead><tr><th>Time</th><th>Algorithm</th><th>Level</th><th>Event</th><th>Symbol</th><th className="!text-left">Message</th></tr></thead>
             <tbody>{rows.map((l) => <tr key={l.id}><td className="num text-dim">{dt(l.time)}</td><td>{l.algo || "—"}</td>
-              <td className={l.level === "error" ? "text-down" : l.level === "warn" ? "text-warn" : "text-dim"}>{l.level}</td><td className="num text-[10.5px]">{l.event}</td>
+              <td className={l.level === "error" ? "text-down" : l.level === "warn" ? "text-warn" : "text-dim"}>{l.level}</td><td className="num text-[11.5px]">{l.event}</td>
               <td className="num">{l.symbol || ""}</td><td className="!text-left !whitespace-normal" title={JSON.stringify(l.data)}>{l.message}</td></tr>)}</tbody></table>)}
       </Panel>
       {aid && <Panel className="col-span-3" title="Run history">

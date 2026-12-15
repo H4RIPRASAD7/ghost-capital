@@ -31,7 +31,7 @@ export default function AlgoRisk() {
                 <tr><td>Max drawdown</td><td className="num">{pct(acct.limits.max_drawdown_pct * 100, false)}</td></tr>
                 <tr><td>Max open positions</td><td className="num">{acct.limits.max_open_positions}</td></tr>
               </tbody></table>
-              <p className="px-3 py-2 text-faint text-[11px]">For your manual orders these limits warn. For algorithms they <b>block</b> new entries.</p>
+              <p className="px-3 py-2 text-faint text-[12px]">For your manual orders these limits warn. For algorithms they <b>block</b> new entries.</p>
             </Panel>
             <Panel className="col-span-2" title="Per-algorithm risk" bodyClass="overflow-auto">
               {!acct.algos.length ? <Empty>No algorithms on this account.</Empty> : (
@@ -47,7 +47,7 @@ export default function AlgoRisk() {
           </div>
         </div>))}
       <Panel title="Safeguards built into every algorithm">
-        <ul className="p-3 text-dim text-[11.5px] grid grid-cols-2 gap-x-6 gap-y-1">
+        <ul className="p-3 text-dim text-[12.5px] grid grid-cols-2 gap-x-6 gap-y-1">
           <li>· Each signal is stored with a unique key, so the same bar can never place two orders.</li>
           <li>· Only one working order per algorithm per symbol.</li>
           <li>· Every entry carries a protective stop-loss (and target, if set) in the same order.</li>

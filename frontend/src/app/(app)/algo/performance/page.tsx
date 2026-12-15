@@ -38,7 +38,7 @@ export default function Performance() {
       </Panel>
       {cur && <div className="grid grid-cols-12 gap-2">
         <Panel className="col-span-8" title={`${cur.algo}: cumulative realised P&L (USD)`}>
-          {cur.curve.length < 2 ? <Empty>Needs at least two closed trades.</Empty> : <MiniChart area height={220} series={[{ name: "Realised", color: "#3d8bfd", data: cur.curve }]} />}
+          {cur.curve.length < 2 ? <Empty>Needs at least two closed trades.</Empty> : <MiniChart area height={220} series={[{ name: "Realised", color: "#86a9d9", data: cur.curve }]} />}
         </Panel>
         <Panel className="col-span-4" title="P&L by instrument">
           {!Object.keys(cur.by_symbol).length ? <Empty>No closed trades.</Empty> : (

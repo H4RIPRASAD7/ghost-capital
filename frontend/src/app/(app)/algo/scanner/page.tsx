@@ -43,7 +43,7 @@ export default function Scanner() {
             <div><div className="lbl mb-1">Universe</div><SymbolPicker value={symbols} onChange={setSymbols} max={60} /></div>
             <button className="btn !bg-acc/20 !border-acc/60" disabled={busy || !symbols.length} onClick={run}>{busy ? `Scanning ${symbols.length}…` : "Run scan"}</button>
             {err && <div className="text-down">{err}</div>}
-            <p className="text-faint text-[11px]">Reads the last <b>closed</b> bar for each instrument, using the same strategy code the live algorithms run. Nothing is traded.</p>
+            <p className="text-faint text-[12px]">Reads the last <b>closed</b> bar for each instrument, using the same strategy code the live algorithms run. Nothing is traded.</p>
           </div>)}
       </Panel>
       <Panel className="col-span-8" title={res ? `Results · ${hits.length} signal${hits.length === 1 ? "" : "s"} of ${res.rows.length}` : "Results"} bodyClass="overflow-auto"
@@ -52,14 +52,14 @@ export default function Scanner() {
           <table className="tbl"><thead><tr><th>Symbol</th><th>Signal (last closed bar)</th><th>Close</th><th>Chg</th><th>RSI</th><th>Rel vol</th><th>ATR</th><th>Entries (10 bars)</th><th>Bar</th></tr></thead>
             <tbody>{[...res.rows].sort((a: any, b: any) => (b.signal && b.signal !== "—" ? 1 : 0) - (a.signal && a.signal !== "—" ? 1 : 0)).map((r: any) => (
               <tr key={r.symbol}>
-                <td><Link href={`/terminal?symbol=${r.symbol}`} className="num font-semibold hover:text-acc">{r.symbol}</Link><span className="text-faint ml-1.5 text-[10.5px]">{(r.name || "").slice(0, 18)}</span></td>
+                <td><Link href={`/terminal?symbol=${r.symbol}`} className="num font-semibold hover:text-acc">{r.symbol}</Link><span className="text-faint ml-1.5 text-[11.5px]">{(r.name || "").slice(0, 18)}</span></td>
                 {r.status !== "OK" ? <td colSpan={8} className="!text-left text-faint">not enough {res.interval} history ({r.bars} closed bars)</td> : <>
                   <td className={`num font-semibold ${r.signal.includes("LONG ENTRY") ? "text-up" : r.signal.includes("SHORT ENTRY") ? "text-down" : r.signal.includes("EXIT") ? "text-warn" : "text-faint"}`}>{r.signal}</td>
                   <td className="num">{localPx(r.close, r.currency)}</td><td className={`num ${tone(r.change_pct)}`}>{pct(r.change_pct)}</td>
                   <td className="num">{r.rsi?.toFixed(0) ?? "—"}</td><td className="num">{r.rvol?.toFixed(2) ?? "—"}</td><td className="num">{px(r.atr)}</td>
                   <td className="num">{r.entries_last_10_bars}</td><td className="num text-faint">{new Date(r.bar_time * 1000).toLocaleString()}</td></>}
               </tr>))}</tbody></table>)}
-        {res && <div className="px-3 py-1.5 text-faint text-[10.5px]">{res.note}</div>}
+        {res && <div className="px-3 py-1.5 text-faint text-[11.5px]">{res.note}</div>}
       </Panel>
     </div>
   );

@@ -14,6 +14,7 @@ const RISK_FIELDS: [string, string, string][] = [
   ["max_order_pct", "Max order size (% of equity)", "Caps any single order's value"],
   ["max_positions", "Max open positions (this algo)", ""],
   ["max_daily_loss_pct", "Daily loss limit (% of equity)", "The algo pauses itself when hit"],
+  ["budget_pct", "Budget (% of equity, 0 = no cap)", "The most this algo may have invested at once, so several algos share the account fairly"],
 ];
 
 function Builder() {
@@ -84,7 +85,7 @@ function Builder() {
                     <select className="inp w-full" value={strategy} onChange={(e) => { setStrategy(e.target.value); setParams({}); }}>
                       {cat.strategies.map((s) => <option key={s.key} value={s.key}>{s.name}</option>)}</select></label>
                 </div>
-                {def && <div className="text-dim text-[11.5px] border border-line p-2"><b className="text-txt">{def.name}.</b> {def.entry_rules} {def.exit_rules}</div>}
+                {def && <div className="text-dim text-[12.5px] border border-line p-2"><b className="text-txt">{def.name}.</b> {def.entry_rules} {def.exit_rules}</div>}
                 {strategy === "custom" && (
                   <label className="block"><div className="lbl mb-1">Strategy Lab rules</div>
                     <select className="inp w-72" value={params.lab_strategy_id ?? ""} onChange={(e) => setParams({ ...params, lab_strategy_id: Number(e.target.value) })}>
@@ -105,12 +106,12 @@ function Builder() {
                     <span className="flex gap-1"><select className="inp" value={risk.target_type} onChange={(e) => setRisk({ ...risk, target_type: e.target.value })}><option value="r">× risk (R)</option><option value="pct">%</option></select>
                       <input className="inp w-16 num" type="number" step="0.1" value={risk.target_value ?? ""} onChange={(e) => setRisk({ ...risk, target_value: Number(e.target.value) })} /></span></label>
                 </div>
-                <div className="grid grid-cols-4 gap-2">
+                <div className="grid grid-cols-5 gap-2">
                   {RISK_FIELDS.map(([k, l, h]) => <label key={k} title={h}><div className="lbl mb-1 truncate">{l}</div>
                     <input className="inp w-full num" type="number" step="0.1" value={risk[k] ?? ""} onChange={(e) => setRisk({ ...risk, [k]: Number(e.target.value) })} /></label>)}
                 </div>
                 {(interval === "15m" || interval === "30m") && (
-                  <div className="text-warn text-[11.5px] border border-warn/30 px-2 py-1.5">
+                  <div className="text-warn text-[12.5px] border border-warn/30 px-2 py-1.5">
                     Short bars are noisy: stops sit close to the price and get hit by normal wobble, and fees add up over many trades.
                     1h or slower usually works better{symbols.some((x) => x.endsWith("-USD")) ? ", especially for crypto" : ""}.
                   </div>
@@ -128,7 +129,7 @@ function Builder() {
         </Panel>
         <div className="col-span-4 flex flex-col gap-2">
           <Panel title="How a trade happens">
-            <ol className="p-3 text-[11.5px] text-dim space-y-1 list-decimal list-inside">
+            <ol className="p-3 text-[12.5px] text-dim space-y-1 list-decimal list-inside">
               <li>Each time a bar closes, the algo reads the latest real bars (only completed bars).</li>
               <li>The strategy produces a signal; each signal is recorded once and can never trade twice.</li>
               <li>Checks: market open, fresh price, FX rate, buying power, your portfolio risk limits, this algo's limits, and no clash with your manual trades.</li>
@@ -140,7 +141,7 @@ function Builder() {
           <Panel title="Your algorithms" bodyClass="overflow-auto max-h-[300px]">
             {!algos?.length ? <Empty>None yet.</Empty> : algos.map((a) => (
               <Link key={a.id} href={`/algo/builder?id=${a.id}`} className={`flex items-center justify-between px-3 py-1.5 border-b border-line hover:bg-panel2 ${a.id === editId ? "bg-navy/50" : ""}`}>
-                <span>{a.name} <span className="text-faint text-[10.5px]">{a.strategy_name} · {a.interval}</span></span><StatusPill s={a.status} /></Link>))}
+                <span>{a.name} <span className="text-faint text-[11.5px]">{a.strategy_name} · {a.interval}</span></span><StatusPill s={a.status} /></Link>))}
           </Panel>
         </div>
       </div>

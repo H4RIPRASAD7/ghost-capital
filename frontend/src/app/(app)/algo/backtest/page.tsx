@@ -36,7 +36,7 @@ function Lab() {
 
   return (
     <div className="p-2 space-y-2">
-      <div className="panel px-3 py-1.5 text-[11px] flex items-center gap-3"><span className="text-warn num border border-warn/40 px-1">HISTORICAL BACKTEST</span>
+      <div className="panel px-3 py-1.5 text-[12px] flex items-center gap-3"><span className="text-warn num border border-warn/40 px-1">HISTORICAL BACKTEST</span>
         <span className="text-dim">Runs on past prices only. Nothing here places orders or touches your paper account. Live algorithms are started from the Strategy Builder.</span></div>
       <div className="grid grid-cols-12 gap-2">
         <Panel className="col-span-4" title="Backtest settings">
@@ -65,7 +65,7 @@ function Lab() {
               ) : def && <div><div className="lbl mb-1.5">Parameters</div><ParamFields defs={def.params} values={f.params} onChange={(params) => set({ params })} /></div>}
               <button className="btn !bg-acc/20 !border-acc/60" disabled={busy} onClick={run}>{busy ? "Running…" : "Run backtest"}</button>
               {err && <div className="text-down">{err}</div>}
-              <p className="text-faint text-[10.5px]">Uses the same strategy code as live algorithms. Yahoo keeps about 60 days of 15m/30m bars and 2 years of 1h bars.</p>
+              <p className="text-faint text-[11.5px]">Uses the same strategy code as live algorithms. Yahoo keeps about 60 days of 15m/30m bars and 2 years of 1h bars.</p>
             </div>)}
         </Panel>
         <div className="col-span-8 flex flex-col gap-2">
@@ -86,7 +86,7 @@ function Lab() {
             </Panel>
             <Panel title="Equity vs buy & hold vs benchmark">
               <MiniChart height={240} series={[
-                { name: "Strategy", color: "#3d8bfd", data: res.equity_curve },
+                { name: "Strategy", color: "#86a9d9", data: res.equity_curve },
                 { name: "Buy & hold", color: "#8592a3", data: res.buy_hold_curve },
                 ...(res.benchmark ? [{ name: res.benchmark.symbol, color: "#f0b90b", data: res.benchmark.curve }] : []),
               ]} />
@@ -98,7 +98,7 @@ function Lab() {
                   <td>{t.direction}</td><td className="num">{t.qty}</td><td className="num">{px(t.entry_price)}</td><td className="num">{px(t.exit_price)}</td><td className="text-dim">{t.exit_reason}</td>
                   <td className={`num ${tone(t.pnl)}`}>{t.pnl.toFixed(2)}</td></tr>)}</tbody></table>
             </Panel>
-            <Panel title="Assumptions"><ul className="p-3 text-faint text-[11px] space-y-0.5">{[res.mode, ...res.assumptions, `Indicators warmed up on ${res.data.warmup_bars} bars before the start date.`].map((a: string) => <li key={a}>· {a}</li>)}</ul></Panel>
+            <Panel title="Assumptions"><ul className="p-3 text-faint text-[12px] space-y-0.5">{[res.mode, ...res.assumptions, `Indicators warmed up on ${res.data.warmup_bars} bars before the start date.`].map((a: string) => <li key={a}>· {a}</li>)}</ul></Panel>
           </>}
         </div>
       </div>
