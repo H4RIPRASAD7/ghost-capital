@@ -471,7 +471,8 @@ async def lab_backtest(body: LabIn, db: Session = Depends(get_db), user: User = 
     cfg = {"initial_capital": capital, "interval": body.interval,
            "sizing": {"mode": body.sizing_mode, "value": body.risk_per_trade_pct if body.sizing_mode == "risk_pct" else 100},
            "stop": {"type": body.stop_type, "value": body.stop_value} if body.stop_value else None,
-           "target": {"type": body.target_type, "value": body.target_value} if body.target_value else None}
+           "target": {"type": body.target_type, "value": body.target_value} if body.target_value else None,
+           "fx_fee_rate": float(eng.fx_fee_rate(acct)) if acct else 0.0}
     res = backtest.simulate(df, sig["long_entry"], sig["long_exit"], sig["short_entry"], sig["short_exit"], cfg,
                             inst.asset_class, eng.cost_model(acct) if acct else None, atr=sig["atr"],
                             market=inst.market_hours, currency=inst.currency, start_index=start_index)

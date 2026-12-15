@@ -166,9 +166,11 @@ def simulate(df: pd.DataFrame, long_entry, long_exit, short_entry, short_exit, c
         adj = (half_spread + slip) / 10000
         return ref * (1 + adj) if side == "BUY" else ref * (1 - adj)
 
+    fx_fee = float(cfg.get("fx_fee_rate", 0)) if currency != "USD" else 0.0  # currency conversion on each fill
+
     def costs(side: str, qty: float, px: float) -> float:
         cst = core.trade_costs(market, asset_class, side, Decimal(str(qty)), Decimal(str(px)), currency, cm)
-        return float(cst.commission + cst.taxes)
+        return float(cst.commission + cst.taxes) + qty * px * fx_fee
 
     def close_trade(i: int, ref: float, reason: str):
         nonlocal cash, pos, trade, stop, tgt
