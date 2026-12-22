@@ -159,3 +159,27 @@ def test_next_market_open_and_close():
     # Christmas Day is skipped for New York
     thu = datetime(2026, 12, 24, 22, 0, tzinfo=timezone.utc)
     assert next_change("NYSE", thu) == datetime(2026, 12, 28, 14, 30, tzinfo=timezone.utc)
+
+
+def test_history_retries_then_falls_back_to_recent_real_bars():
+    import asyncio
+    from app.market.service import MarketService
+    ms = MarketService()
+    ms.retry_delay = 0
+    good = [{"time": 1, "open": 1, "high": 1, "low": 1, "close": 1, "volume": 1}]
+    calls = {"n": 0}
+    seq = [good, [], [], [], good]
+    def fake(symbol, interval):
+        calls["n"] += 1
+        return seq.pop(0)
+    ms.yahoo.history = fake
+    r1 = asyncio.run(ms.get_history("X", "1d", max_age=0))
+    assert r1["bars"] == good and not r1.get("stale_cache")
+    # provider now fails twice: the retry is used, then the last good bars come back labelled
+    r2 = asyncio.run(ms.get_history("X", "1d", max_age=0))
+    assert r2["bars"] == good and r2["stale_cache"] and "provider unavailable" in r2["note"]
+    assert calls["n"] == 3
+    # one failure then success on the retry: fresh bars, no label
+    r3 = asyncio.run(ms.get_history("X", "1d", max_age=0))
+    assert r3["bars"] == good and not r3.get("stale_cache")
+    assert calls["n"] == 5

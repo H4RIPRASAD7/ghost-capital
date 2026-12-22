@@ -23,6 +23,9 @@ from .types import UNAVAILABLE, Quote
 log = logging.getLogger(__name__)
 
 
+STALE_HISTORY_SECONDS = 6 * 3600  # how old fallback bars may be when the provider is down
+
+
 class TTLCache:
     """In-process cache. Swap for Redis when running more than one backend worker."""
 
@@ -46,6 +49,7 @@ class MarketService:
         self.finnhub = FinnhubProvider(settings.finnhub_api_key) if settings.finnhub_api_key else None
         self._sem = asyncio.Semaphore(8)  # be polite to free providers
         self.profile_ttl = 24 * 3600
+        self.retry_delay = 1.5  # seconds before one retry of an empty history fetch
 
     # ---- routing ----
     def _providers_for(self, inst: Instrument | None):
@@ -146,19 +150,35 @@ class MarketService:
         cached = self.cache.get(key, ttl)
         if cached is not None:
             return cached
+        res = await self._fetch_history(symbol, interval)
+        if not res["bars"]:
+            # Free providers fail in short bursts (rate limits, blips): one quick retry...
+            await asyncio.sleep(self.retry_delay)
+            res = await self._fetch_history(symbol, interval)
+        if res["bars"]:
+            self.cache.set(key, res)
+            return res
+        # ...then fall back to the last real bars we fetched, if they are recent, clearly labelled.
+        hit = self.cache._d.get(key)
+        if hit and time.monotonic() - hit[0] < STALE_HISTORY_SECONDS:
+            age_min = int((time.monotonic() - hit[0]) / 60)
+            old = dict(hit[1])
+            old["note"] = f"provider unavailable; last good bars from {age_min} min ago"
+            old["stale_cache"] = True
+            return old
+        return res
+
+    async def _fetch_history(self, symbol: str, interval: str) -> dict:
         try:
             async with self._sem:
                 bars = await asyncio.to_thread(self.yahoo.history, symbol, interval)
-            res = {"symbol": symbol, "interval": interval, "source": self.yahoo.name,
-                   "status": "DELAYED" if bars else UNAVAILABLE, "bars": bars,
-                   "note": "4h bars resampled from 1h" if interval == "4h" else None}
+            return {"symbol": symbol, "interval": interval, "source": self.yahoo.name,
+                    "status": "DELAYED" if bars else UNAVAILABLE, "bars": bars,
+                    "note": "4h bars resampled from 1h" if interval == "4h" else None}
         except Exception as e:
             log.warning("history %s %s failed: %s", symbol, interval, e)
-            res = {"symbol": symbol, "interval": interval, "source": self.yahoo.name,
-                   "status": UNAVAILABLE, "bars": [], "error": str(e)}
-        if res["bars"]:
-            self.cache.set(key, res)
-        return res
+            return {"symbol": symbol, "interval": interval, "source": self.yahoo.name,
+                    "status": UNAVAILABLE, "bars": [], "error": str(e)}
 
     # ---- persistence of last good quote ----
     def _store(self, q: Quote, inst: Instrument | None):
