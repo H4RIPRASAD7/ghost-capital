@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { usePoll } from "@/lib/hooks";
 import type { Instrument } from "@/lib/types";
 
@@ -46,6 +46,29 @@ export function SCard({ title, right, children, className = "" }: { title?: Reac
     <section className={`s-card ${className}`}>
       {title !== undefined && <div className="flex items-center justify-between mb-3"><h2 className="text-[16px] font-semibold">{title}</h2>{right}</div>}
       {children}
+    </section>
+  );
+}
+
+/** A card that folds away to one line. Starts folded; the choice is remembered in this browser. */
+export function FoldCard({ id, title, count, summary, children }:
+  { id: string; title: ReactNode; count?: number; summary?: ReactNode; children: ReactNode }) {
+  const key = `pt_fold_${id}`;
+  const [open, setOpen] = useState(false);
+  useEffect(() => { try { setOpen(localStorage.getItem(key) === "1"); } catch {} }, [key]);
+  const toggle = () => { const v = !open; setOpen(v); try { localStorage.setItem(key, v ? "1" : "0"); } catch {} };
+  return (
+    <section className="s-card !py-0">
+      <button onClick={toggle} aria-expanded={open} className="fold-h w-full flex items-center gap-3 py-4 text-left">
+        <h2 className="text-[16px] font-semibold">{title}</h2>
+        {count !== undefined && <span className="num text-[12px] text-dim border border-line2 rounded-full px-2 py-0.5">{count}</span>}
+        {!open && summary && <span className="text-dim text-[13px] truncate min-w-0">{summary}</span>}
+        <span className="ml-auto shrink-0 flex items-center gap-2 text-[13px] text-acc">
+          {open ? "Hide" : "Show"}
+          <span className="fold-chev" data-open={open}>▾</span>
+        </span>
+      </button>
+      {open && <div className="reveal pb-5">{children}</div>}
     </section>
   );
 }

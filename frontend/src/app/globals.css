@@ -149,3 +149,9 @@ html[data-theme="light"] .tbl th { background: #f8fafc; }
 /* inner rows inside Simple cards pick up the softer corners */
 .simple .s-card .rounded-lg { border-radius: 12px; }
 .simple .s-card .border-line { border-color: var(--glass-line); }
+
+/* fold-away cards */
+.fold-chev { display: inline-block; transition: transform 200ms var(--ease-out); }
+.fold-chev[data-open="true"] { transform: rotate(180deg); }
+.fold-h:focus-visible { outline-offset: -2px; border-radius: 12px; }
+@media (prefers-reduced-motion: reduce) { .fold-chev { transition: none; } }

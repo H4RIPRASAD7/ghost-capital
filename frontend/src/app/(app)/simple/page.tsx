@@ -7,7 +7,7 @@ import { cmoney, useDisplayCcy } from "@/lib/ccy";
 import { ago, arrow, pct, qty, rowTone, tone } from "@/lib/format";
 import type { Order, PositionRow, Summary } from "@/lib/types";
 import type { AlgoT } from "@/components/Algo";
-import { Hint, SCard, localMoney, plainReason, useNames } from "@/components/Simple";
+import { FoldCard, Hint, SCard, localMoney, plainReason, useNames } from "@/components/Simple";
 import Icon, { IconTile } from "@/components/Icon";
 import Sparkline from "@/components/Sparkline";
 import { Skeleton } from "@/components/ui";
@@ -79,7 +79,8 @@ export default function SimpleHome() {
       </div>
 
       {(waiting.length > 0 || safety.length > 0) && (
-        <SCard title="Waiting orders">
+        <FoldCard id="waiting" title="Waiting orders" count={waiting.length + safety.length}
+          summary={[waiting.length ? `${waiting.length} placed by you` : "", safety.length ? `${safety.length} robot safety net${safety.length === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · ")}>
           <Hint>These haven't happened yet. They go through automatically when the price is right and the market is open.</Hint>
           <div className="mt-3 space-y-2">
             {waiting.map((o) => (
@@ -98,10 +99,11 @@ export default function SimpleHome() {
               </div>
             ))}
           </div>
-        </SCard>
+        </FoldCard>
       )}
 
-      <SCard title="What happened recently">
+      <FoldCard id="recent" title="What happened recently" count={recent?.length}
+        summary={recent?.[0] ? <>Latest: {describeDone(recent[0], names)} · {ago(recent[0].created_at)}</> : undefined}>
         {!recent?.length && <Hint>Nothing yet. Your buys and sells will show up here.</Hint>}
         <div className="divide-y divide-line">
           {recent?.map((o) => (
@@ -112,7 +114,7 @@ export default function SimpleHome() {
             </div>
           ))}
         </div>
-      </SCard>
+      </FoldCard>
     </div>
   );
 }
