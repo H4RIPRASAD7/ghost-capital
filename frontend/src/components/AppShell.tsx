@@ -182,6 +182,17 @@ function TopBar() {
   );
 }
 
+/** Close a menu on a click outside it or on Escape. */
+function useDismiss(open: boolean, ref: { current: HTMLElement | null }, close: () => void) {
+  useEffect(() => {
+    if (!open) return;
+    const down = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) close(); };
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
+    document.addEventListener("mousedown", down); document.addEventListener("keydown", key);
+    return () => { document.removeEventListener("mousedown", down); document.removeEventListener("keydown", key); };
+  }, [open, ref, close]);
+}
+
 function SymbolSearch() {
   const router = useRouter();
   const [q, setQ] = useState("");
@@ -208,7 +219,7 @@ function SymbolSearch() {
         onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 150)}
         onKeyDown={(e) => { if (e.key === "Enter" && q) (res[0] && res[0].symbol === q.toUpperCase() ? go(res[0].symbol) : res.length ? go(res[0].symbol) : lookup()); }} />
       {open && q && (
-        <div className="absolute z-50 top-full mt-1 w-[380px] panel shadow-xl max-h-[360px] overflow-auto">
+        <div className="pop pop-left absolute z-50 top-full mt-1 w-[380px] panel shadow-xl max-h-[360px] overflow-auto">
           {res.map((i) => (
             <button key={i.symbol} onMouseDown={() => go(i.symbol)} className="w-full flex items-center gap-2 px-2 py-1.5 hover:bg-panel2 text-left">
               <span className="num font-semibold w-24">{i.symbol}</span>
@@ -232,18 +243,19 @@ function Notifications() {
   const [open, setOpen] = useState(false);
   const unread = data?.filter((n) => !n.read).length || 0;
   const ref = useRef<HTMLDivElement>(null);
+  useDismiss(open, ref, () => setOpen(false));
   return (
     <div className="relative" ref={ref}>
       <button className="btn relative" onClick={async () => { setOpen(!open); if (!open && unread) { await api("/api/notifications/read-all", { method: "POST" }); reload(); } }}>
         Alerts{unread > 0 && <span className="ml-1.5 bg-down text-white num px-1 text-[11px]">{unread}</span>}
       </button>
       {open && (
-        <div className="absolute right-0 top-full mt-1 w-[360px] max-h-[420px] overflow-auto panel z-50 shadow-xl">
+        <div className="pop absolute right-0 top-full mt-1 w-[360px] max-h-[420px] overflow-auto panel z-50 shadow-xl">
           {!data?.length && <div className="p-4 text-faint">No notifications yet.</div>}
           {data?.map((n) => (
             <div key={n.id} className="px-3 py-2 border-b border-line">
-              <div className={n.level === "error" ? "text-down" : n.level === "warn" ? "text-warn" : "text-txt"}>{n.title}</div>
-              {n.body && <div className="text-dim text-[12px] mt-0.5">{n.body}</div>}
+              <div className={"break-words " + (n.level === "error" ? "text-down" : n.level === "warn" ? "text-warn" : "text-txt")}>{n.title}</div>
+              {n.body && <div className="text-dim text-[12px] mt-0.5 break-words">{n.body}</div>}
               <div className="text-faint text-[11px] num mt-0.5">{new Date(n.time).toLocaleString()}</div>
             </div>
           ))}
@@ -256,11 +268,13 @@ function Notifications() {
 function Profile() {
   const { data } = usePoll<{ display_name: string; email: string }>("/api/auth/me", 0);
   const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useDismiss(open, ref, () => setOpen(false));
   return (
-    <div className="relative">
-      <button className="btn" onClick={() => setOpen(!open)}>{data?.display_name || "Account"}</button>
+    <div className="relative" ref={ref}>
+      <button className="btn max-w-[180px] truncate" onClick={() => setOpen(!open)} title={data?.display_name}>{data?.display_name || "Account"}</button>
       {open && (
-        <div className="absolute right-0 top-full mt-1 w-[220px] panel z-50">
+        <div className="pop absolute right-0 top-full mt-1 w-[220px] panel z-50 shadow-xl">
           <div className="px-3 py-2 text-dim border-b border-line truncate">{data?.email}</div>
           <Link href="/settings" className="block px-3 py-2 hover:bg-panel2">Settings</Link>
           <button className="w-full text-left px-3 py-2 hover:bg-panel2 text-down" onClick={() => { setToken(null); location.href = "/login"; }}>Sign out</button>

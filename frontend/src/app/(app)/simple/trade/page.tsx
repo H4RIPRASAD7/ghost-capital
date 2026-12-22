@@ -261,7 +261,7 @@ function Ticket({ symbol, name, inst, last, ccy, isOpen, pos, fx, cash, onDone }
               {side === "BUY" ? "Buy" : "Sell"} {n ? thing : ""}{isOpen ? "" : " when the market opens"}
             </button>
           ) : (
-            <div className="rounded-lg border border-line2 p-3 space-y-3">
+            <div className="reveal rounded-lg border border-line2 p-3 space-y-3">
               <div className="text-[13.5px]">
                 {isOpen ? <>You're about to <b>{side === "BUY" ? "buy" : "sell"} {thing}</b> right now at the market price (about {localMoney(last, ccy)}{crypto ? "" : " each"}).</>
                   : <>The market is closed, so this will wait and {side === "BUY" ? "buy" : "sell"} <b>{thing}</b> when it opens, but only if the price is {side === "BUY" ? "below" : "above"} {localMoney(last ? (side === "BUY" ? last * 1.02 : last * 0.98) : null, ccy)} (2% {side === "BUY" ? "above" : "below"} the last price), so you're protected from a big jump.</>}
@@ -276,7 +276,7 @@ function Ticket({ symbol, name, inst, last, ccy, isOpen, pos, fx, cash, onDone }
         </div>
       )}
 
-      {result && <div className={`mt-3 rounded-lg px-3 py-2 text-[13.5px] ${result.ok ? "bg-up/10 text-up" : "bg-down/10 text-down"}`}>{result.text}</div>}
+      {result && <div className={`reveal mt-3 rounded-lg px-3 py-2 text-[13.5px] ${result.ok ? "bg-up/10 text-up" : "bg-down/10 text-down"}`}>{result.text}</div>}
       <p className="text-faint text-[11.5px] mt-3">This is practice money. Nothing here is real or sent to a broker.</p>
     </SCard>
   );

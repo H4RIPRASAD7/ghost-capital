@@ -133,8 +133,8 @@ function RobotCard({ a, m, onDone }: { a: AlgoT; m: (v: number | null | undefine
         <IconTile name={playIcon(a.strategy, a.params) || robot?.icon || "bot"} size={22} tone={a.status === "RUNNING" ? "acc" : "dim"} />
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-3">
-            <span className="text-[17px] font-semibold">{a.name}</span>
-            <span className={`text-[12.5px] rounded-full px-2 py-0.5 border ${a.status === "RUNNING" ? "text-up border-up/40" : a.status === "PAUSED" ? "text-warn border-warn/40" : "text-dim border-line2"}`}>
+            <span className="text-[17px] font-semibold truncate min-w-0" title={a.name}>{a.name}</span>
+            <span className={`shrink-0 text-[12.5px] rounded-full px-2 py-0.5 border ${a.status === "RUNNING" ? "text-up border-up/40" : a.status === "PAUSED" ? "text-warn border-warn/40" : "text-dim border-line2"}`}>
               {a.status === "RUNNING" ? "● Working" : a.status === "PAUSED" ? "Paused" : a.open_positions > 0 ? "Off · winding down" : "Off"}
             </span>
           </div>

@@ -94,3 +94,37 @@ html[data-theme="light"] .s-sell { background: #d1293a; border-color: #d1293a; }
 html[data-theme="light"] .s-sell:hover { background: #b51f2f; }
 html[data-theme="light"] .row-up { background: rgba(11, 148, 102, 0.06); }
 html[data-theme="light"] .row-down { background: rgba(209, 41, 58, 0.06); }
+
+/* ---------- Motion and feel (Emil Kowalski's design-engineering rules) ---------- */
+html { --ease-out: cubic-bezier(0.23, 1, 0.32, 1); }
+
+/* press feedback: the UI should feel like it heard the click */
+.btn, .s-btn, .s-chip, .s-pick { transition: transform 160ms var(--ease-out), background-color 150ms ease, border-color 150ms ease, color 150ms ease; }
+.btn:active:not(:disabled), .s-chip:active, .s-pick:active { transform: scale(0.97); }
+.s-btn:active:not(:disabled) { transform: scale(0.98); }   /* big full-width buttons: lighter squash */
+
+/* keyboard users get a visible focus ring; mouse users don't */
+:where(button, a, [role="button"], .s-pick, .s-chip):focus-visible { outline: 2px solid var(--color-acc); outline-offset: 2px; }
+.inp:focus-visible, .s-inp:focus-visible { outline: none; }
+
+/* menus and dropdowns grow out of their button instead of popping from nowhere */
+.pop { transform-origin: top right; transition: opacity 150ms var(--ease-out), transform 150ms var(--ease-out);
+  @starting-style { opacity: 0; transform: scale(0.97) translateY(-4px); } }
+.pop-left { transform-origin: top left; }
+
+/* modal (tour): centred, so it scales from the centre; backdrop fades */
+.modal-bg { transition: opacity 200ms ease; @starting-style { opacity: 0; } }
+.modal { transition: opacity 220ms var(--ease-out), transform 220ms var(--ease-out);
+  @starting-style { opacity: 0; transform: scale(0.96); } }
+
+/* inline reveal, e.g. the "Are you sure?" box after pressing Buy */
+.reveal { transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);
+  @starting-style { opacity: 0; transform: translateY(-4px); } }
+
+/* reduced motion: keep fades, drop movement and the shimmer */
+@media (prefers-reduced-motion: reduce) {
+  .btn, .s-btn, .s-chip, .s-pick { transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease; }
+  .btn:active, .s-btn:active, .s-chip:active, .s-pick:active { transform: none !important; }
+  .pop, .modal, .reveal { transform: none !important; @starting-style { transform: none; } }
+  .skel { animation: none; }
+}

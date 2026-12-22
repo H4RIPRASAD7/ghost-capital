@@ -67,8 +67,8 @@ export default function SimpleHome() {
               <div className="text-[14px]">{running.length ? <><span className="text-up">●</span> {running.length} robot{running.length > 1 ? "s" : ""} working</> : <span className="text-dim">No robots running right now</span>}</div>
               {algos.filter((a) => a.status !== "STOPPED" || a.open_positions > 0).map((a) => (
                 <div key={a.id} className="border border-line rounded-lg p-3">
-                  <div className="flex justify-between"><span className="font-semibold">{a.name}</span>
-                    <span className={`text-[12px] ${a.status === "RUNNING" ? "text-up" : a.status === "PAUSED" ? "text-warn" : "text-dim"}`}>{a.status === "RUNNING" ? "Working" : a.status === "PAUSED" ? "Paused" : "Off · winding down"}</span></div>
+                  <div className="flex justify-between gap-3"><span className="font-semibold truncate min-w-0" title={a.name}>{a.name}</span>
+                    <span className={`shrink-0 text-[12px] ${a.status === "RUNNING" ? "text-up" : a.status === "PAUSED" ? "text-warn" : "text-dim"}`}>{a.status === "RUNNING" ? "Working" : a.status === "PAUSED" ? "Paused" : "Off · winding down"}</span></div>
                   <div className="text-dim text-[12.5px] mt-1">Watching {a.symbols.length} · holds {a.open_positions} · {a.closed_trades} finished trade{a.closed_trades === 1 ? "" : "s"}</div>
                   <div className={`text-[13px] mt-0.5 ${tone(a.realized_pnl + (a.unrealized_pnl || 0))}`}>Profit so far: {arrow(a.realized_pnl + (a.unrealized_pnl || 0))}{m(Math.abs(a.realized_pnl + (a.unrealized_pnl || 0)))}</div>
                 </div>

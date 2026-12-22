@@ -29,13 +29,23 @@ export default function Tour() {
     window.addEventListener("pt-tour", on);
     return () => window.removeEventListener("pt-tour", on);
   }, []);
+  useEffect(() => {
+    if (step === null) return;
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { try { localStorage.setItem(KEY, "1"); } catch {} setStep(null); }
+      else if (e.key === "ArrowRight") setStep((s) => (s === null ? s : Math.min(s + 1, STEPS.length - 1)));
+      else if (e.key === "ArrowLeft") setStep((s) => (s === null ? s : Math.max(s - 1, 0)));
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [step]);
   if (step === null) return null;
   const s = STEPS[step];
   const last = step === STEPS.length - 1;
   const done = () => { try { localStorage.setItem(KEY, "1"); } catch {} setStep(null); };
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/55 p-4" onClick={done}>
-      <div className="s-card w-[460px] max-w-full shadow-2xl" onClick={(e) => e.stopPropagation()}>
+    <div className="modal-bg fixed inset-0 z-50 grid place-items-center bg-black/55 p-4" onClick={done}>
+      <div role="dialog" aria-modal="true" aria-label={s.title} className="modal s-card w-[460px] max-w-full shadow-2xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-3 mb-3">
           {s.icon ? <span className="inline-flex items-center justify-center rounded-xl bg-acc/15 text-acc w-11 h-11"><Icon name={s.icon} size={22} /></span>
             : <WolfLogo size={44} />}
