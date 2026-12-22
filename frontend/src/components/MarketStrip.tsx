@@ -20,7 +20,7 @@ export default function MarketStrip() {
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(t); }, []);
   if (!data) return null;
   return (
-    <div className="shrink-0 border-b border-line bg-panel2/60">
+    <div className="shrink-0 border-b border-[var(--glass-line)] bg-[var(--glass)]">
       <div className="max-w-[1100px] mx-auto px-5 h-8 flex items-center gap-6 text-[12.5px]">
         <span className="text-faint">Markets</span>
         {SHOW.map(([key, label]) => {

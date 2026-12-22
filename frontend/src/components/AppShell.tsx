@@ -80,7 +80,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
 function SideNav() {
   const path = usePathname();
   return (
-    <nav className="w-[200px] shrink-0 border-r border-line bg-panel overflow-y-auto py-1">
+    <nav className="w-[200px] shrink-0 glass-side overflow-y-auto py-1">
       {NAV.map((n) => {
         const on = path.startsWith(n.href);
         return (
@@ -134,7 +134,7 @@ function TopBar() {
   const { data: acct } = usePoll<Summary>("/api/account/summary", 15000);
   const [ccy, setCcy] = useDisplayCcy();
   return (
-    <header className="shrink-0 border-b border-line bg-panel">
+    <header className="shrink-0 glass-bar relative z-30">
       <div className="flex items-center h-10 px-3 gap-4">
         <Link href="/dashboard" className="flex items-center gap-2 shrink-0">
           <WolfLogo size={20} />
@@ -166,7 +166,7 @@ function TopBar() {
         <Notifications />
         <Profile />
       </div>
-      <div className="flex items-center h-7 border-t border-line overflow-x-auto px-3 gap-5">
+      <div className="flex items-center h-7 border-t border-[var(--glass-line)] overflow-x-auto px-3 gap-5">
         {ticker?.map((q) => (
           <Link key={q.symbol} href={`/terminal?symbol=${encodeURIComponent(q.symbol)}`} className="flex items-center gap-1.5 shrink-0 num text-[12px]">
             <span className="text-dim">{q.symbol.replace("^", "").replace("=X", "").replace("=F", "")}</span>
@@ -312,7 +312,7 @@ function SimpleTopBar() {
   const path = usePathname();
   const [ccy, setCcy] = useDisplayCcy();
   return (
-    <header className="shrink-0 border-b border-line bg-panel">
+    <header className="shrink-0 glass-bar relative z-30">
       <div className="max-w-[1100px] mx-auto flex items-center h-14 px-5 gap-5">
         <Link href="/simple" className="flex items-center gap-2 shrink-0">
           <WolfLogo size={30} />
