@@ -1,6 +1,8 @@
 """Algorithmic trading API. Everything here reuses the existing account, engine, orders and data."""
 from __future__ import annotations
 
+import asyncio
+
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 
@@ -236,13 +238,17 @@ async def stop(aid: int, body: StopIn, db: Session = Depends(get_db), user: User
 
 
 @router.post("/algos/{aid}/run-now")
-async def run_now(aid: int, db: Session = Depends(get_db), user: User = Depends(current_user)):
+async def run_now(aid: int, wait: bool = False, db: Session = Depends(get_db), user: User = Depends(current_user)):
     """Evaluate a running algorithm immediately instead of waiting for its next poll."""
     a = _own(db, user, aid)
     if a.status != "RUNNING":
         raise HTTPException(409, "start the algorithm first")
     a.last_tick_at = None
     db.commit()
+    if a.strategy == "scanner" and not wait:
+        # A scan fetches ~100 price histories (30-60 s): run it in the background so the request doesn't time out.
+        asyncio.create_task(runner.run_due_algos(force=False))
+        return {**_algo_out(db, a), "note": "scan started: results appear in its activity within a minute"}
     await runner.run_due_algos(force=False)
     db.refresh(a)
     return _algo_out(db, a)

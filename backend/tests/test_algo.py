@@ -345,7 +345,10 @@ def test_scanner_robot_buys_the_leaders_equal_weight_once_and_sells_on_trend_bre
     aid = a.json()["id"]
     assert a.json()["interval"] == "1d" and a.json()["symbols"][0] == "SPY" and len(a.json()["symbols"]) == 101
     client.post(f"/api/algo/algos/{aid}/start", headers=user)
-    assert client.post(f"/api/algo/algos/{aid}/run-now", headers=user).status_code == 200
+    monkeypatch.setattr("app.api.algo.asyncio.create_task", lambda coro: coro.close())
+    r = client.post(f"/api/algo/algos/{aid}/run-now", headers=user)
+    assert r.status_code == 200 and "scan started" in r.json()["note"]  # returns at once; the scan runs in the background
+    assert client.post(f"/api/algo/algos/{aid}/run-now?wait=1", headers=user).status_code == 200
     orders = [o for o in client.get("/api/orders", headers=user).json() if o["source"] == "ALGO"]
     entries = [o for o in orders if o["parent_id"] is None]
     assert {o["symbol"] for o in entries} == {"JPM", "COST", "LLY"}, entries  # the three strongest
@@ -356,7 +359,7 @@ def test_scanner_robot_buys_the_leaders_equal_weight_once_and_sells_on_trend_bre
     for p in summ["positions"]:  # each ~10% of the account (30% budget / 3)
         assert 8.5 <= p["market_value"] / summ["equity"] * 100 <= 10.5, p
     # run again on the same day: nothing new
-    client.post(f"/api/algo/algos/{aid}/run-now", headers=user)
+    client.post(f"/api/algo/algos/{aid}/run-now?wait=1", headers=user)
     assert len([o for o in client.get("/api/orders", headers=user).json() if o["source"] == "ALGO"]) == len(orders)
     # next day: JPM crashes under its average -> sold; no new buys mid-month
     for k, (s, dr) in enumerate(drifts.items()):
@@ -365,7 +368,7 @@ def test_scanner_robot_buys_the_leaders_equal_weight_once_and_sells_on_trend_bre
         prices.prices[s] = D(str(round(bars[-1]["close"], 2)))
     from app.market.service import market
     market.cache = type(market.cache)()
-    client.post(f"/api/algo/algos/{aid}/run-now", headers=user)
+    client.post(f"/api/algo/algos/{aid}/run-now?wait=1", headers=user)
     held = {p["symbol"] for p in client.get("/api/account/summary", headers=user).json()["positions"]}
     _logs = client.get(f"/api/algo/logs?algo_id={aid}", headers=user).json()
     assert held == {"COST", "LLY"}, [(l["event"], l["message"]) for l in (_logs if isinstance(_logs, list) else _logs["items"])][:12]
