@@ -29,6 +29,7 @@ from ..market.hours import session_open
 from ..market.service import ensure_instrument, market
 from ..models import (Account, AlgoLog, AlgoRun, AlgoSignal, Algorithm, Execution, Instrument, Order, Position,
                       Strategy as LabStrategy, utcnow)
+from . import scanner as scan
 from . import strategies as strat
 
 log = logging.getLogger("algo")
@@ -64,6 +65,8 @@ def write_log(db: Session, algo: Algorithm | None, user_id: int, level: str, eve
 # ---------------- configuration ----------------
 def normalise_config(db: Session, user_id: int, cfg: dict) -> dict:
     key = cfg.get("strategy")
+    if key == "scanner":
+        return _normalise_scanner(db, cfg)
     if key not in strat.STRATEGIES:
         raise AlgoError(f"unknown strategy {key!r}")
     params = strat.STRATEGIES[key].validate(cfg.get("params") or {})
@@ -88,6 +91,35 @@ def normalise_config(db: Session, user_id: int, cfg: dict) -> dict:
             raise AlgoError(f"unknown instrument {s}: look it up in the search bar first")
         if not inst.tradable:
             raise AlgoError(f"{s} is view-only and cannot be traded")
+    return {"strategy": key, "params": params, "interval": interval, "direction": direction,
+            "symbols": symbols, "risk": _check_risk(cfg)}
+
+
+SCANNER_RISK = {"stop_type": "pct", "target_type": "pct", "target_value": 0.0, "max_order_pct": 100.0}
+
+
+def _normalise_scanner(db: Session, cfg: dict) -> dict:
+    """Scanner robots watch a whole market list, trade once a day and size positions equally."""
+    from ..market.scan_lists import scan_symbols
+    try:
+        params = scan.validate(cfg.get("params") or {})
+    except scan.ScanError as e:
+        raise AlgoError(str(e)) from e
+    symbols = scan_symbols(params["market"])
+    for s in symbols:
+        inst = db.scalar(select(Instrument).where(Instrument.symbol == s))
+        if inst is None or not inst.tradable:
+            raise AlgoError(f"{s} is not set up for trading yet: restart the backend so the market lists load")
+    risk_in = {**(cfg.get("risk") or {}), **SCANNER_RISK, "stop_value": params["stop_pct"],
+               "max_positions": params["top_n"]}
+    risk = _check_risk({"risk": risk_in})
+    if risk["budget_pct"] <= 0:
+        raise AlgoError("give the scanner a budget (the share of your money it may use)")
+    return {"strategy": "scanner", "params": params, "interval": "1d", "direction": "long",
+            "symbols": symbols, "risk": risk}
+
+
+def _check_risk(cfg: dict) -> dict:
     risk = {**DEFAULT_RISK, **(cfg.get("risk") or {})}
     bounds = {"risk_per_trade_pct": (0.05, 10), "stop_value": (0.1, 50), "target_value": (0, 50),
               "max_positions": (1, 50), "max_daily_loss_pct": (0.1, 50), "max_order_pct": (1, 100),
@@ -100,8 +132,7 @@ def normalise_config(db: Session, user_id: int, cfg: dict) -> dict:
     if risk["stop_type"] not in ("atr", "pct") or risk["target_type"] not in ("r", "pct"):
         raise AlgoError("stop type must be atr or pct; target type must be r or pct")
     risk["allow_manual_overlap"] = bool(risk["allow_manual_overlap"])
-    return {"strategy": key, "params": params, "interval": interval, "direction": direction,
-            "symbols": symbols, "risk": risk}
+    return risk
 
 
 # ---------------- attribution: what each algo holds ----------------
@@ -279,7 +310,11 @@ async def run_due_algos(now: datetime | None = None, force: bool = False):
 
 async def tick(db: Session, algo: Algorithm, now: datetime):
     acct = db.get(Account, algo.account_id)
-    marks, _q, _ = await marks_for(db, acct, list(algo.symbols))
+    if algo.strategy == "scanner":  # only price what it holds; the scan itself runs once a day
+        held = [b["symbol"] for b in algo_book(db, algo.id)["positions"].values() if b["qty"] != 0]
+        marks, _q, _ = await marks_for(db, acct, held)
+    else:
+        marks, _q, _ = await marks_for(db, acct, list(algo.symbols))
     algo.last_tick_at = now
     # Per-algo daily loss limit -> auto-pause
     equity = eng.account_state(db, acct, marks)[0].equity
@@ -290,6 +325,8 @@ async def tick(db: Session, algo: Algorithm, now: datetime):
         db.commit()
         return
     db.commit()
+    if algo.strategy == "scanner":
+        return await tick_scanner(db, algo, acct, now)
     for sym in algo.symbols:
         await tick_symbol(db, algo, acct, sym, now)
         db.commit()  # release the write lock before the next symbol fetches prices (SQLite has one writer)
@@ -372,7 +409,125 @@ async def tick_symbol(db: Session, algo: Algorithm, acct: Account, sym: str, now
     return await _enter(db, algo, acct, inst, quote, marks, sig, action, s, skip)
 
 
-async def _enter(db, algo, acct, inst, quote, marks, sig, action, s, skip):
+# ---------------- scanner robots ----------------
+async def tick_scanner(db: Session, algo: Algorithm, acct: Account, now: datetime):
+    """Once per trading day, at the open: rank the whole list on yesterday's close, then sell and buy.
+
+    Same rules as the backtest (app.algo.scanner): decisions use completed daily bars only and fill at today's
+    prices; buys happen on the first trading day of a month, trend and market-check sells on any day.
+    """
+    p = algo.params
+    index_sym = algo.symbols[0]
+    index_inst = ensure_instrument(db, index_sym)
+    if not session_open(index_inst.market_hours, now):
+        return  # decisions wait for the open, like every daily robot
+    ih = await market.get_history(index_sym, "1d", max_age=3600)
+    idf = closed_frame(ih["bars"], "1d", now)
+    need = scan.min_bars(p)
+    if len(idf) < need:
+        return _once(db, algo, index_sym, "NO_DATA", f"only {len(idf)} daily bars for {index_sym} (need {need})")
+    bar_time = int(idf["time"].iloc[-1])
+    age = now.timestamp() - (bar_time + 86400)
+    if age > 3 * 86400 + 900:
+        return _once(db, algo, index_sym, "STALE_DATA", f"newest daily bar for {index_sym} is {age / 3600:.0f}h old; waiting")
+    done = db.scalars(select(AlgoLog.data).where(AlgoLog.algo_id == algo.id, AlgoLog.event == "SCAN")
+                      .order_by(AlgoLog.id.desc()).limit(1)).first()
+    if done and int((done or {}).get("bar_time", 0)) >= bar_time:
+        return  # today's scan already ran
+    # Fetch every company's history (cached for an hour), then build dates x symbols closes.
+    closes = {}
+    for sym in algo.symbols[1:]:
+        h = await market.get_history(sym, "1d", max_age=3600)
+        f = closed_frame(h["bars"], "1d", now)
+        if len(f) >= need:
+            closes[sym] = f.set_index(pd.to_datetime(f["time"], unit="s").dt.normalize())["close"]
+    if len(closes) < max(10, int(p["top_n"]) * 2):
+        return _once(db, algo, index_sym, "NO_DATA", f"price history came back for only {len(closes)} companies; "
+                                                     "trying again later")
+    idx_close = idf.set_index(pd.to_datetime(idf["time"], unit="s").dt.normalize())["close"]
+    wide = pd.DataFrame(closes).reindex(idx_close.index)
+    mom, elig = scan.factors(wide, p)
+    market_ok = bool(scan.regime_ok(idx_close).iloc[-1])
+    last_day = idx_close.index[-1]
+    # Rebalance once a month: the first scan of each calendar month (normally its first trading day; a new
+    # robot's first scan too, so it starts investing straight away instead of waiting for the 1st).
+    month_key = f"{now:%Y-%m}"
+    rebalance = not any((d or {}).get("rebalance") and (d or {}).get("month") == month_key
+                        for d in db.scalars(select(AlgoLog.data).where(AlgoLog.algo_id == algo.id,
+                                                                        AlgoLog.event == "SCAN")
+                                            .order_by(AlgoLog.id.desc()).limit(40)))
+    book = algo_book(db, algo.id)["positions"]
+    held = {b["symbol"] for b in book.values() if b["qty"] > 0}
+    blocked = _blocked_symbols(db, algo, acct)
+    dec = scan.decide(mom.iloc[-1], elig.iloc[-1], market_ok, held, rebalance, p, blocked)
+    write_log(db, algo, algo.user_id, "info", "SCAN",
+              f"scanned {len(closes)} companies on the {last_day:%d %b} close: market check "
+              f"{'OK' if market_ok else 'FAILED'}, top {', '.join(dec.ranked[:int(p['top_n'])]) or 'none'}"
+              + (" (monthly rebalance)" if rebalance else ""), index_sym,
+              {"bar_time": bar_time, "rebalance": rebalance, "month": month_key, "top": dec.ranked[:10], "sells": dec.sells,
+               "buys": dec.buys, "market_ok": market_ok})
+    db.commit()
+    for sym, why in dec.sells:
+        await _scanner_act(db, algo, acct, sym, "EXIT_LONG", bar_time, why, now)
+        db.commit()
+    for sym in dec.buys:
+        await _scanner_act(db, algo, acct, sym, "ENTER_LONG", bar_time, f"ranked #{dec.ranked.index(sym) + 1} "
+                           f"of {len(dec.ranked)} in an uptrend", now)
+        db.commit()
+
+
+def _blocked_symbols(db: Session, algo: Algorithm, acct: Account) -> set[str]:
+    """Names this robot should not buy: you hold them yourself, or another robot does."""
+    if algo.risk.get("allow_manual_overlap"):
+        return set()
+    own = {iid for iid, b in algo_book(db, algo.id)["positions"].items() if b["qty"] != 0}
+    out = set()
+    for pos in db.scalars(select(Position).where(Position.account_id == acct.id, Position.quantity != 0)):
+        if pos.instrument_id not in own:
+            out.add(pos.instrument.symbol)
+    for o in db.scalars(select(Order).where(Order.account_id == acct.id, Order.status.in_(eng.WORKING),
+                                            Order.parent_id.is_(None))):
+        if o.algo_id != algo.id:
+            out.add(o.instrument.symbol)
+    return out
+
+
+async def _scanner_act(db, algo, acct, sym, action, bar_time, why, now):
+    inst = ensure_instrument(db, sym)
+    marks, quotes, _ = await marks_for(db, acct, [sym])
+    quote = quotes.get(sym)
+    if db.scalar(select(AlgoSignal.id).where(AlgoSignal.algo_id == algo.id, AlgoSignal.symbol == sym,
+                                             AlgoSignal.bar_time == bar_time, AlgoSignal.action == action)):
+        return
+    s = AlgoSignal(algo_id=algo.id, symbol=sym, bar_time=bar_time, action=action,
+                   price=quote.last if quote and quote.last else None, status="PENDING", details={"why": why})
+    try:
+        with db.begin_nested():
+            db.add(s)
+    except IntegrityError:
+        return
+    write_log(db, algo, algo.user_id, "info", "SIGNAL", f"{action} {sym}: {why}", sym, {"bar_time": bar_time})
+
+    def skip(reason: str):
+        s.status, s.reason = "SKIPPED", reason
+        write_log(db, algo, algo.user_id, "info", "SKIPPED", f"{action} {sym}: {reason}", sym)
+
+    reason = eng.quote_usable(quote, now)
+    if reason:
+        return skip(reason)
+    working = db.scalar(select(Order.id).where(Order.algo_id == algo.id, Order.instrument_id == inst.id,
+                                               Order.parent_id.is_(None), Order.status.in_(eng.WORKING)))
+    if working:
+        return skip(f"order #{working} for this symbol is still working")
+    if action == "EXIT_LONG":
+        held = algo_book(db, algo.id)["positions"].get(inst.id, {}).get("qty", D0)
+        return await _exit(db, algo, acct, inst, quote, marks, held, s)
+    equity = eng.account_state(db, acct, marks)[0].equity
+    size_usd = equity * Decimal(str(algo.risk["budget_pct"])) / 100 / Decimal(int(algo.params["top_n"]))
+    return await _enter(db, algo, acct, inst, quote, marks, None, action, s, skip, size_usd=size_usd)
+
+
+async def _enter(db, algo, acct, inst, quote, marks, sig, action, s, skip, size_usd: Decimal | None = None):
     d = 1 if action == "ENTER_LONG" else -1
     risk = algo.risk
     if d == -1 and not acct.margin_enabled:
@@ -400,7 +555,7 @@ async def _enter(db, algo, acct, inst, quote, marks, sig, action, s, skip):
     except fx.FxError as e:
         return skip(str(e))
     px = quote.last
-    atr = sig["atr"].iloc[-1]
+    atr = sig["atr"].iloc[-1] if sig is not None else float("nan")
     if risk["stop_type"] == "atr":
         if pd.isna(atr) or atr <= 0:
             return skip("ATR not available yet")
@@ -413,6 +568,8 @@ async def _enter(db, algo, acct, inst, quote, marks, sig, action, s, skip):
     risk_usd = equity * Decimal(str(risk["risk_per_trade_pct"])) / 100
     qty = risk_usd / (dist * rate)
     cap = equity * Decimal(str(risk["max_order_pct"])) / 100 / (px * rate)
+    if size_usd is not None:  # scanners: equal-weight slices of the budget
+        qty, cap = size_usd / (px * rate), size_usd / (px * rate)
     qty = core.round_qty(min(qty, cap), inst.asset_class)
     if qty <= 0:
         return skip("position size rounds to zero (raise risk per trade or max order %)")

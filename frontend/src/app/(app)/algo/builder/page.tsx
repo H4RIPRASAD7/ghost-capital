@@ -66,6 +66,18 @@ function Builder() {
     } catch (e: any) { setMsg({ ok: false, t: e.message }); }
   };
 
+  if (editing?.strategy === "scanner") return (
+    <div className="p-2 space-y-2">
+      <LiveBanner />
+      <div className="panel p-4 text-[13px] text-dim max-w-[720px]">
+        <div className="text-txt font-semibold mb-1">{editing.name} is a Market Scanner</div>
+        It ranks the whole {String((editing.params as Record<string, unknown>).market).toUpperCase()} list every day and holds the
+        top {editing.params.top_n}. Its settings come from the scanner backtests, so it isn't edited here: turn it on or off from
+        Simple mode (Robots) or the Overview page, or delete it and set up a new one.
+      </div>
+    </div>
+  );
+
   return (
     <div className="p-2 space-y-2">
       <LiveBanner />

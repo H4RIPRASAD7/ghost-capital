@@ -28,7 +28,7 @@ class AlgoIn(BaseModel):
     account_id: int | None = None
     strategy: str
     params: dict = Field(default_factory=dict)
-    symbols: list[str] = Field(min_length=1, max_length=25)
+    symbols: list[str] = Field(default_factory=list, max_length=150)  # scanners fill this in themselves
     interval: str = "1h"
     direction: str = "long"
     risk: dict = Field(default_factory=dict)

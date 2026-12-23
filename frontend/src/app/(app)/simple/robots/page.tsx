@@ -10,8 +10,9 @@ import type { Summary } from "@/lib/types";
 import type { AlgoT } from "@/components/Algo";
 import { splitRecent, RECENT_HOURS } from "@/lib/recent";
 import { CAREFUL, Hint, ROBOTS, SCard, localMoney, robotName, useNames } from "@/components/Simple";
-import { MARKETS, TESTED, playIcon, playName, playsFor, type MarketKey } from "@/lib/playbook";
+import { MARKETS, SCANNER, SCAN_LIST_NAME, TESTED, playIcon, playName, playsFor, scannerFor, type MarketKey } from "@/lib/playbook";
 import ReportCard from "@/components/ReportCard";
+import ScanReportCard from "@/components/ScanReportCard";
 import Icon, { IconTile } from "@/components/Icon";
 
 type Sig = { id: number; algo: string | null; symbol: string; action: string; price: number | null; status: string; reason: string | null; time: string };
@@ -123,10 +124,12 @@ function RobotCard({ a, m, onDone }: { a: AlgoT; m: (v: number | null | undefine
     setBusy(false); setAskStop(false); onDone();
   };
   const robot = ROBOTS.find((r) => r.key === a.strategy);
-  const label = playName(a.strategy, a.params) || robotName(a.strategy);
+  const isScan = a.strategy === "scanner";
+  const label = isScan ? `${SCANNER.name} · ${SCAN_LIST_NAME[String((a.params as Record<string, unknown>)?.market ?? "")] || ""} · holds the top ${a.params?.top_n}`
+    : playName(a.strategy, a.params) || robotName(a.strategy);
   const every = a.interval === "1d" ? "checks once a day" : a.interval === "1h" ? "checks every hour" : `checks every ${a.interval}`;
   const profit = a.realized_pnl + (a.unrealized_pnl || 0);
-  const careful = CAREFUL.find((c) => c.risk === a.risk?.risk_per_trade_pct)?.label;
+  const careful = isScan ? undefined : CAREFUL.find((c) => c.risk === a.risk?.risk_per_trade_pct)?.label;
   return (
     <SCard>
       <div className="flex items-start gap-4">
@@ -138,7 +141,7 @@ function RobotCard({ a, m, onDone }: { a: AlgoT; m: (v: number | null | undefine
               {a.status === "RUNNING" ? "● Working" : a.status === "PAUSED" ? "Paused" : a.open_positions > 0 ? "Off · winding down" : "Off"}
             </span>
           </div>
-          <div className="text-dim text-[13px] mt-1">{label}{careful ? ` · ${careful}` : ""} · watching {a.symbols.length} · {every}</div>
+          <div className="text-dim text-[13px] mt-1">{label}{careful ? ` · ${careful}` : ""} · {isScan ? `scans ${a.symbols.length - 1} companies` : `watching ${a.symbols.length}`} · {every}</div>
           {a.status_reason && a.status !== "RUNNING" && <div className="text-warn text-[12.5px] mt-1">{a.status_reason}</div>}
           <div className="flex gap-8 mt-3">
             <div><div className="text-faint text-[12px]">Holding now</div><div className="num text-[16px]">{a.open_positions}</div></div>
@@ -190,20 +193,26 @@ function NewRobot({ onClose, onDone }: { onClose: () => void; onDone: () => void
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const mk = MARKETS.find((m) => m.key === market)!;
-  const play = plays.find((p) => p.id === pick) || plays[0];
+  const scan = scannerFor(market);
+  const isScan = !!scan && pick === scan.id;
+  const play = isScan ? null : plays.find((p) => p.id === pick) || plays[0];
+  const chosenName = isScan ? `${mk.short} ${SCANNER.name}` : play ? `${mk.short} ${play.name}` : "";
   const c = CAREFUL.find((x) => x.key === care)!;
 
   const create = async () => {
-    if (!play) return;
+    if (!play && !isScan) return;
     setBusy(true); setErr(null);
     try {
-      const a = await api<AlgoT>("/api/algo/algos", { method: "POST", body: {
-        name: name.trim() || `${mk.short} ${play.name}`, strategy: play.strategy, params: play.params, symbols: mk.symbols,
+      const a = isScan ? await api<AlgoT>("/api/algo/algos", { method: "POST", body: {
+        name: name.trim() || chosenName, strategy: "scanner", params: { ...scan!.params, market }, symbols: [],
+        interval: "1d", direction: "long", risk: { budget_pct: share } } })
+      : await api<AlgoT>("/api/algo/algos", { method: "POST", body: {
+        name: name.trim() || chosenName, strategy: play!.strategy, params: play!.params, symbols: mk.symbols,
         interval: "1d", direction: "long",
         risk: { risk_per_trade_pct: c.risk, max_positions: Math.min(c.maxPos, mk.symbols.length),
                 // spread the budget over the positions it can hold, never more per order than the careful level allows
                 max_order_pct: Math.max(1, Math.min(c.maxOrder, Math.round((share / Math.min(c.maxPos, mk.symbols.length)) * 10) / 10)),
-                budget_pct: share, stop_type: "atr", stop_value: play.stop, target_value: 0 } } });
+                budget_pct: share, stop_type: "atr", stop_value: play!.stop, target_value: 0 } } });
       await api(`/api/algo/algos/${a.id}/start`, { method: "POST" });
       onDone();
     } catch (e: any) { setErr(e.message); setBusy(false); }
@@ -226,10 +235,21 @@ function NewRobot({ onClose, onDone }: { onClose: () => void; onDone: () => void
         <div>
           <div className="text-[14px] font-medium mb-1">2. Pick a strategy</div>
           <div className="text-faint text-[12px] mb-2">Ranked by backtest on real daily prices: picked on {TESTED.pick}, then checked on {TESTED.check}, with all fees and taxes. Past results don't guarantee future ones.</div>
+          {scan && (
+            <button className="s-pick w-full mb-3" data-on={isScan} onClick={() => setPick(scan.id)}>
+              <div className="flex items-center gap-2">
+                <span className="font-semibold text-[14.5px] flex items-center gap-2"><Icon name={SCANNER.icon} size={17} className="text-acc" />{SCANNER.name}</span>
+                <span className="text-[11px] rounded-full px-2 py-0.5 border border-acc/40 text-acc">New · scans the whole {SCAN_LIST_NAME[market]}</span>
+              </div>
+              <div className="text-[13px] mt-1">{SCANNER.what(scan.params.top_n, scan.stats.listSize)}</div>
+              <div className="text-dim text-[12px] mt-1">{SCANNER.why}</div>
+              <ScanReportCard s={scan.stats} listName={SCAN_LIST_NAME[market]} />
+            </button>
+          )}
           {!plays.length ? <Hint>No strategies tested for this market yet.</Hint> : (
             <div className="grid grid-cols-2 gap-3">
               {plays.map((p) => (
-                <button key={p.id} className="s-pick" data-on={play?.id === p.id} onClick={() => setPick(p.id)}>
+                <button key={p.id} className="s-pick" data-on={!isScan && play?.id === p.id} onClick={() => setPick(p.id)}>
                   <div className="flex items-center gap-2">
                     <span className="font-semibold text-[14.5px] flex items-center gap-2"><Icon name={p.icon} size={17} className="text-acc" />{p.name}</span>
                     <span className="ml-auto text-[11px] rounded-full px-2 py-0.5 border border-line2 text-dim">#{p.stats.rank}</span>
@@ -244,13 +264,14 @@ function NewRobot({ onClose, onDone }: { onClose: () => void; onDone: () => void
         </div>
         <div>
           <div className="text-[14px] font-medium mb-2">3. How careful should it be?</div>
+          {isScan ? <Hint>Not needed for the scanner: it splits its budget equally across its top {scan!.params.top_n} and puts a safety net 20% under each one.</Hint> : (
           <div className="grid grid-cols-3 gap-3">
             {CAREFUL.map((x) => (
               <button key={x.key} className="s-pick" data-on={care === x.key} onClick={() => setCare(x.key)}>
                 <div className="font-semibold">{x.label}</div><div className="text-dim text-[12.5px] mt-1">{x.text}</div>
               </button>
             ))}
-          </div>
+          </div>)}
         </div>
         <div>
           <div className="text-[14px] font-medium mb-1">4. How much of your money can it use?</div>
@@ -265,8 +286,17 @@ function NewRobot({ onClose, onDone }: { onClose: () => void; onDone: () => void
         </div>
         <div>
           <div className="text-[14px] font-medium mb-2">5. Give it a name (optional)</div>
-          <input className="s-inp w-[320px]" placeholder={play ? `${mk.short} ${play.name}` : ""} value={name} onChange={(e) => setName(e.target.value)} maxLength={60} />
+          <input className="s-inp w-[320px]" placeholder={chosenName} value={name} onChange={(e) => setName(e.target.value)} maxLength={60} />
         </div>
+        {isScan && (
+          <div className="rounded-lg bg-panel2 p-3 text-[13px] text-dim">
+            Every trading day at the open, <b className="text-txt">{name.trim() || chosenName}</b> ranks all {scan!.stats.listSize} companies
+            in the {SCAN_LIST_NAME[market]} on yesterday's close. On the first trading day of each month (and straight away when you
+            create it) it buys the top {scan!.params.top_n} that are in an uptrend, each getting an equal slice of its {share}% budget.
+            Any day, it sells a company that falls below its 200-day average{scan!.params.regime ? ", and everything if the whole market drops below its 200-day average" : ""}.
+            It skips companies you or another robot already own, and pauses itself if it loses more than 2% of your money in a day.
+          </div>
+        )}
         {play && (
           <div className="rounded-lg bg-panel2 p-3 text-[13px] text-dim">
             Once a day, after each close, <b className="text-txt">{name.trim() || `${mk.short} ${play.name}`}</b> checks {mk.symbols.length} {market === "crypto" ? "coins" : "stocks and funds"}.
@@ -276,7 +306,7 @@ function NewRobot({ onClose, onDone }: { onClose: () => void; onDone: () => void
         )}
         {err && <div className="text-down">{err}</div>}
         <div className="flex gap-2">
-          <button disabled={busy || !play} className="s-btn s-buy" onClick={create}>{busy ? "Starting…" : <><Icon name="play" size={14} className="mr-1.5 -mt-0.5" />Create and turn on</>}</button>
+          <button disabled={busy || (!play && !isScan)} className="s-btn s-buy" onClick={create}>{busy ? "Starting…" : <><Icon name="play" size={14} className="mr-1.5 -mt-0.5" />Create and turn on</>}</button>
           <button className="s-btn" onClick={onClose}>Cancel</button>
         </div>
       </div>

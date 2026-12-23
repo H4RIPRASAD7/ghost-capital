@@ -276,3 +276,24 @@ worker loop (every 5 s) -> algo.runner.run_due_algos()
   2016-2022 Sharpe, one per family, weak fill-ins flagged) and writes `frontend/src/lib/playbook-stats.ts`.
 - Backtests convert the USD starting capital into the instrument's currency (pence / rupees) before simulating.
 - `market/providers.clean_bars` drops short glitch patches (~10x price errors) and clips impossible share wicks.
+
+## 13. Scanner robots (cross-sectional momentum)
+
+A scanner robot (`strategy = "scanner"`) watches a whole market list instead of a handful of names:
+S&P 100, FTSE 100 (investment trusts left out) or Nifty 50, in `backend/app/market/scan_lists.py`, plus that
+market's index fund. The rules live once in `backend/app/algo/scanner.py` and are shared by the live robot
+(`runner.tick_scanner`) and the portfolio backtester (`backend/app/analytics/scanner_bt.py`):
+
+- score = return over the last 6 or 12 months, skipping the latest month; only companies above their 200-day average count
+- optional market check: hold nothing while the index fund is below its 200-day average
+- monthly rebalance (the first scan of each calendar month): keep holdings still inside the top `top_n x keep_rank`,
+  fill empty places with the best-ranked names; trend/market-check sells on any day; 20% protective stop under each
+- equal-weight slices of the robot's budget; names you or another robot hold are skipped (next one down is taken)
+- one scan per trading day, at the open, on completed daily bars, so ~100 history fetches a day, not an hour
+
+Research (`scripts/scanner_backtest.py` downloads and caches prices; `scripts/scanner_fair_test.py` runs the grid):
+holdings 3/5/8 x lookback 6/12 months x market check on/off, picked on 2016-2022 Sharpe and checked on 2023-2026,
+against three baselines: the index fund, an equal-weight hold of today's list, and the same rules picking at random.
+Today's lists carry heavy survivorship bias (companies are in them because they did well), so the absolute returns
+are flattered; the honest evidence is that the ranking beat random picks in every market and setting. The report
+cards (`frontend/src/lib/scanner-stats.ts`, from `scripts/make_scanner_stats.py`) show that comparison and the warning.

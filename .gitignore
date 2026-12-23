@@ -11,3 +11,9 @@ backend/uploads/
 scripts/backend_restarts.log
 scripts/run.id
 backend/backups/
+scripts/scanner_bars_*.json
+scripts/scanner_log.txt
+scripts/scanner_results.json
+scripts/scanner_fair_us.json
+scripts/scanner_fair_uk.json
+scripts/scanner_fair_in.json

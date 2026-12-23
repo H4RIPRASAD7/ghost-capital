@@ -112,6 +112,22 @@ UNIVERSE: list[tuple] = [
     ("SAP.DE", "SAP SE", "equity", "XETRA", "EUR", "EU", "XETRA", False, "Technology"),
 ]
 
+# Add every scanner-list company that is not seeded above (tradable, same market rules as the rest).
+def _with_scan_lists(base: list[tuple]) -> list[tuple]:
+    from .scan_lists import MARKET_OF, SCAN_LISTS
+    have = {row[0] for row in base}
+    extra = []
+    for mk, rows in SCAN_LISTS.items():
+        ccy, region, exch, hours = MARKET_OF[mk]
+        for sym, name, sector in rows:
+            if sym not in have:
+                extra.append((sym, name, "equity", exch, ccy, region, hours, True, sector))
+                have.add(sym)
+    return base + extra
+
+
+UNIVERSE = _with_scan_lists(UNIVERSE)
+
 DASHBOARD_GROUPS = {
     "Indices": ["^GSPC", "^IXIC", "^DJI", "^FTSE", "^GDAXI", "^NSEI", "^BSESN", "^N225", "^VIX"],
     "Commodities": ["GC=F", "SI=F", "CL=F", "BZ=F"],

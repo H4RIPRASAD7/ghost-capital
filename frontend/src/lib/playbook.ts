@@ -1,6 +1,7 @@
 /** Market playbooks: 4 strategies per market, chosen by backtesting on real daily data.
  *  The numbers live in playbook-stats.ts, generated from the backtest runs (see ARCHITECTURE.md). */
 import { STATS, TESTED } from "./playbook-stats";
+import { SCAN_STATS, SCAN_TESTED } from "./scanner-stats";
 
 export type MarketKey = "us" | "uk" | "in" | "crypto";
 
@@ -86,7 +87,22 @@ export function findPlay(id: string | null | undefined) {
 }
 
 /** Icon for a running robot's strategy + params. */
+// ---------- scanner robots ----------
+export const SCANNER = {
+  name: "Market Scanner", icon: "search",
+  what: (top: number, size: number) => `Every day it ranks all ${size} of the market's biggest companies by how much they rose over the last 6 months (leaving out the last month), then owns the top ${top} that are in an uptrend.`,
+  why: "Momentum: shares that have been beating the rest tend to keep doing so for a while. Once a month it swaps out companies that slipped well down the ranking.",
+};
+export const SCAN_LIST_NAME: Record<string, string> = { us: "S&P 100", uk: "FTSE 100", in: "Nifty 50" };
+
+export function scannerFor(market: MarketKey) {
+  const st = SCAN_STATS[market];
+  if (!st) return null;
+  return { id: `${market}-scan`, market, strategy: "scanner", params: { ...st.params }, stats: st };
+}
+
 export function playIcon(strategy: string, params: Record<string, number> = {}): string | null {
+  if (strategy === "scanner") return SCANNER.icon;
   for (const c of Object.values(CANDIDATES)) {
     if (c.strategy === strategy && Object.entries(c.params).every(([k, v]) => params[k] === v)) return c.icon;
   }
@@ -95,6 +111,7 @@ export function playIcon(strategy: string, params: Record<string, number> = {}):
 
 /** Friendly name for a running robot's strategy + params. */
 export function playName(strategy: string, params: Record<string, number> = {}): string | null {
+  if (strategy === "scanner") return SCANNER.name;
   for (const c of Object.values(CANDIDATES)) {
     if (c.strategy !== strategy) continue;
     if (Object.entries(c.params).every(([k, v]) => params[k] === v)) return c.name;
@@ -102,4 +119,4 @@ export function playName(strategy: string, params: Record<string, number> = {}):
   return null;
 }
 
-export { TESTED };
+export { TESTED, SCAN_TESTED };

@@ -265,3 +265,110 @@ def test_flatten_while_market_closed_waits_for_the_open(client, user, prices, mo
     open_orders = client.get("/api/orders?status=open", headers=user).json()
     assert len(open_orders) == 1 and open_orders[0]["order_type"] == "LIMIT" and open_orders[0]["side"] == "SELL"
     assert open_orders[0]["source"] == "ALGO"
+
+
+# ---------------- scanner robots ----------------
+def _walk(seed, drift, n=900, start=100.0):
+    import numpy as np
+    rng = np.random.default_rng(seed)
+    px = start * np.cumprod(1 + drift + rng.normal(0, 0.01, n))
+    t0 = 1451606400  # 2016-01-01
+    return [{"time": t0 + i * 86400, "open": float(p), "high": float(p * 1.005), "low": float(p * 0.995),
+             "close": float(p), "volume": 1e6} for i, p in enumerate(px)]
+
+
+def test_scanner_decide_ranks_keeps_buffer_and_market_check():
+    import pandas as pd
+    from app.algo import scanner as sc
+    p = sc.validate({"top_n": 2, "keep_rank": 2.0})
+    mom = pd.Series({"A": 0.5, "B": 0.4, "C": 0.3, "D": 0.2, "E": 0.1})
+    elig = pd.Series({"A": True, "B": True, "C": True, "D": True, "E": False})
+    d = sc.decide(mom, elig, True, set(), True, p)
+    assert d.buys == ["A", "B"] and not d.sells
+    # D is 4th: inside the top 2*2 buffer, so it is kept; E fell below its average -> sold; one slot refilled
+    d = sc.decide(mom, elig, True, {"D", "E"}, True, p)
+    assert ("E", "fell below its 200-day average") in d.sells and d.buys == ["A"]
+    # not a rebalance day: only trend exits, no buys
+    d = sc.decide(mom, elig, True, {"D", "E"}, False, p)
+    assert [s for s, _ in d.sells] == ["E"] and d.buys == []
+    # blocked names are skipped and the next one is taken
+    d = sc.decide(mom, elig, True, set(), True, p, blocked={"A"})
+    assert d.buys == ["B", "C"]
+    # market check failed: sell everything, buy nothing
+    d = sc.decide(mom, elig, False, {"A", "B"}, True, p)
+    assert [s for s, _ in d.sells] == ["A", "B"] and d.buys == []
+
+
+def test_scanner_backtest_prefers_the_strong_names_and_charges_costs():
+    from app.analytics import scanner_bt
+    bars = {"IDX": _walk(0, 0.0004)}
+    for k in range(6):
+        bars[f"UP{k}"] = _walk(10 + k, 0.0012)
+        bars[f"DN{k}"] = _walk(20 + k, -0.0006)
+    r = scanner_bt.run(bars, "IDX", {"top_n": 3, "regime": 0}, "2017-03-01", "2018-06-01", 100000, "NYSE", "USD")
+    held = {t["symbol"] for t in r["trades"]} | set(r["holding_now"])
+    assert held and all(s.startswith("UP") for s in held)
+    assert r["stats"]["cagr_pct"] > 0 and r["stats"]["fees_pct_of_capital"] > 0
+    # London: stamp duty makes the same trades cost more
+    uk = scanner_bt.run(bars, "IDX", {"top_n": 3, "regime": 0}, "2017-03-01", "2018-06-01", 100000, "LSE", "GBP")
+    assert uk["stats"]["fees_pct_of_capital"] > r["stats"]["fees_pct_of_capital"]
+
+
+def _daily(drift, n=400, seed=0, start=100.0, crash_last=False):
+    rng = np.random.default_rng(seed)
+    px = start * np.cumprod(1 + drift + rng.normal(0, 0.004, n))
+    if crash_last:
+        px[-1] = px[-1] * 0.5  # one bad day takes it under its 200-day average
+    day = 86400
+    last = (int(time.time()) // day - 2) * day  # the newest completed bar is from two days ago
+    return [{"time": last - (n - 1 - i) * day, "open": float(p), "high": float(p * 1.003), "low": float(p * 0.997),
+             "close": float(p), "volume": 1e6} for i, p in enumerate(px)]
+
+
+def test_scanner_robot_buys_the_leaders_equal_weight_once_and_sells_on_trend_break(client, user, prices, monkeypatch):
+    from app.engine import service as svc
+    from app.market.service import market
+    monkeypatch.setattr(runner, "session_open", lambda *_a, **_k: True)
+    monkeypatch.setattr(svc, "session_open", lambda *_a, **_k: True)
+    monkeypatch.setattr(market, "retry_delay", 0)
+    ups, downs = ["NVDA", "AVGO", "LLY", "COST", "JPM"], ["PFE", "INTC", "NKE", "BA", "MMM", "VZ", "T", "KO"]
+    downs = [d for d in downs if d != "NKE"]
+    drifts = {"SPY": 0.0005, **{s: 0.0010 + 0.0004 * k for k, s in enumerate(ups)}, **{s: -0.0008 for s in downs}}
+    for k, (s, dr) in enumerate(drifts.items()):
+        bars = _daily(dr, seed=k)
+        prices.bars[s] = bars[:-1]  # day 1: the last bar isn't out yet
+        prices.prices[s] = D(str(round(bars[-2]["close"], 2)))
+    body = {"name": "US Scanner", "strategy": "scanner", "params": {"market": "us", "top_n": 3},
+            "symbols": [], "risk": {"budget_pct": 30, "max_daily_loss_pct": 50}}
+    a = client.post("/api/algo/algos", json=body, headers=user)
+    assert a.status_code == 200, a.text
+    aid = a.json()["id"]
+    assert a.json()["interval"] == "1d" and a.json()["symbols"][0] == "SPY" and len(a.json()["symbols"]) == 101
+    client.post(f"/api/algo/algos/{aid}/start", headers=user)
+    assert client.post(f"/api/algo/algos/{aid}/run-now", headers=user).status_code == 200
+    orders = [o for o in client.get("/api/orders", headers=user).json() if o["source"] == "ALGO"]
+    entries = [o for o in orders if o["parent_id"] is None]
+    assert {o["symbol"] for o in entries} == {"JPM", "COST", "LLY"}, entries  # the three strongest
+    assert all(o["status"] == "FILLED" for o in entries)
+    stops = [o for o in orders if o["parent_id"] and o["order_type"] == "STOP"]
+    assert len(stops) == 3 and not [o for o in orders if o["parent_id"] and o["order_type"] == "LIMIT"]
+    summ = client.get("/api/account/summary", headers=user).json()
+    for p in summ["positions"]:  # each ~10% of the account (30% budget / 3)
+        assert 8.5 <= p["market_value"] / summ["equity"] * 100 <= 10.5, p
+    # run again on the same day: nothing new
+    client.post(f"/api/algo/algos/{aid}/run-now", headers=user)
+    assert len([o for o in client.get("/api/orders", headers=user).json() if o["source"] == "ALGO"]) == len(orders)
+    # next day: JPM crashes under its average -> sold; no new buys mid-month
+    for k, (s, dr) in enumerate(drifts.items()):
+        bars = _daily(dr, seed=k, crash_last=(s == "JPM"))
+        prices.bars[s] = bars
+        prices.prices[s] = D(str(round(bars[-1]["close"], 2)))
+    from app.market.service import market
+    market.cache = type(market.cache)()
+    client.post(f"/api/algo/algos/{aid}/run-now", headers=user)
+    held = {p["symbol"] for p in client.get("/api/account/summary", headers=user).json()["positions"]}
+    _logs = client.get(f"/api/algo/logs?algo_id={aid}", headers=user).json()
+    assert held == {"COST", "LLY"}, [(l["event"], l["message"]) for l in (_logs if isinstance(_logs, list) else _logs["items"])][:12]
+    logs = client.get(f"/api/algo/logs?algo_id={aid}", headers=user).json()
+    logs = logs if isinstance(logs, list) else logs["items"]
+    assert any(l["event"] == "SCAN" for l in logs) and any("fell below" in (l["message"] or "") for l in logs)
