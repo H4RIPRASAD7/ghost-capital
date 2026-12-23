@@ -375,3 +375,16 @@ def test_scanner_robot_buys_the_leaders_equal_weight_once_and_sells_on_trend_bre
     logs = client.get(f"/api/algo/logs?algo_id={aid}", headers=user).json()
     logs = logs if isinstance(logs, list) else logs["items"]
     assert any(l["event"] == "SCAN" for l in logs) and any("fell below" in (l["message"] or "") for l in logs)
+
+
+def test_scanner_fills_short_data_holes_instead_of_selling():
+    import pandas as pd
+    from app.algo import scanner as sc
+    idx = pd.date_range("2025-01-01", periods=300, freq="B")
+    c = pd.DataFrame({"A": [100 + i * 0.5 for i in range(300)], "B": [100 + i * 0.3 for i in range(300)]}, index=idx)
+    c.iloc[-2:, 0] = float("nan")  # A is missing its last two days
+    _mom, elig = sc.factors(c, sc.validate({}))
+    assert bool(elig["A"].iloc[-1])  # still in its uptrend, not a fake trend break
+    c.iloc[-8:, 0] = float("nan")  # a long hole: A drops out
+    _mom, elig = sc.factors(c, sc.validate({}))
+    assert not bool(elig["A"].iloc[-1])

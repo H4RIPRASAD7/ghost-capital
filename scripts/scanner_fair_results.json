@@ -121,13 +121,13 @@
     "years": 6.9869952087611225
    },
    "oos": {
-    "cagr_pct": 19.40768966271993,
-    "total_return_pct": 102.11490743887359,
-    "sharpe": 0.8688335934438364,
-    "max_drawdown_pct": -32.5945239795856,
-    "trades": 78,
-    "win_rate_pct": 50.0,
-    "fees_pct_of_capital": 24.001538895241023,
+    "cagr_pct": 18.59556202906658,
+    "total_return_pct": 96.71627422444094,
+    "sharpe": 0.8493900104399862,
+    "max_drawdown_pct": -33.16177151502669,
+    "trades": 74,
+    "win_rate_pct": 47.2972972972973,
+    "fees_pct_of_capital": 22.849607502274626,
     "avg_holdings": null,
     "index_cagr_pct": 9.340560895099426,
     "index_sharpe": 0.831821816639663,
@@ -135,7 +135,7 @@
     "years": 3.9671457905544147
    },
    "is_rand": -7.136230880362328,
-   "oos_rand": -1.2145959333982423,
+   "oos_rand": -0.765792746317781,
    "ew": {
     "is": {
      "cagr_pct": 7.847146107146208,
@@ -157,14 +157,14 @@
     "SGRO.L",
     "SHEL.L"
    ],
-   "trades_per_year": 19.661490683229815,
+   "trades_per_year": 18.65320910973085,
    "recent": [
     {
      "symbol": "ITRK.L",
      "entry_date": "2026-10-01",
      "exit_date": "2026-11-02",
      "reason": "dropped out of the top 10",
-     "pnl": -11614.434994999261,
+     "pnl": -11333.933169999282,
      "ret_pct": 0.6840764119161458
     },
     {
@@ -172,7 +172,7 @@
      "entry_date": "2026-11-02",
      "exit_date": "2026-11-26",
      "reason": "fell below its 200-day average",
-     "pnl": -102221.93885999976,
+     "pnl": -99339.05101999978,
      "ret_pct": -1.974577028215907
     },
     {
@@ -180,7 +180,7 @@
      "entry_date": "2026-06-01",
      "exit_date": "2026-11-26",
      "reason": "fell below its 200-day average",
-     "pnl": -260915.82031999994,
+     "pnl": -264743.9935599999,
      "ret_pct": -5.932117391655045
     },
     {
@@ -188,7 +188,7 @@
      "entry_date": "2026-11-02",
      "exit_date": "2026-12-01",
      "reason": "fell below its 200-day average",
-     "pnl": -329210.801739346,
+     "pnl": -320590.99280356953,
      "ret_pct": -8.625145872043971
     },
     {
@@ -196,7 +196,7 @@
      "entry_date": "2026-11-02",
      "exit_date": "2026-12-01",
      "reason": "dropped out of the top 10",
-     "pnl": -315947.204986977,
+     "pnl": -292213.9376857899,
      "ret_pct": -9.726525303013522
     }
    ],
@@ -845,13 +845,13 @@
       "years": 6.9869952087611225
      },
      "oos": {
-      "cagr_pct": 2.177275746114282,
-      "total_return_pct": 8.92058081688476,
-      "sharpe": 0.2113282102496822,
-      "max_drawdown_pct": -38.01483059735896,
+      "cagr_pct": 0.2730459807618546,
+      "total_return_pct": 1.0876089937980504,
+      "sharpe": 0.13563982377160208,
+      "max_drawdown_pct": -41.01531210574068,
       "trades": 63,
-      "win_rate_pct": 46.03174603174603,
-      "fees_pct_of_capital": 19.87609655188512,
+      "win_rate_pct": 44.44444444444444,
+      "fees_pct_of_capital": 19.478683502385472,
       "avg_holdings": null,
       "index_cagr_pct": 9.340560895099426,
       "index_sharpe": 0.831821816639663,
@@ -860,8 +860,8 @@
      },
      "is_rand_cagr": -7.294203822500457,
      "is_rand_sharpe": -0.5733175296848859,
-     "oos_rand_cagr": -4.921267020959144,
-     "oos_rand_sharpe": -0.29244368513302366
+     "oos_rand_cagr": -3.919250922714475,
+     "oos_rand_sharpe": -0.22145821105307933
     },
     {
      "params": {
@@ -885,13 +885,13 @@
       "years": 6.9869952087611225
      },
      "oos": {
-      "cagr_pct": 18.016136494289636,
-      "total_return_pct": 92.93099069034703,
-      "sharpe": 0.7390192490315262,
-      "max_drawdown_pct": -37.659148857544025,
-      "trades": 48,
-      "win_rate_pct": 39.58333333333333,
-      "fees_pct_of_capital": 24.403070344211965,
+      "cagr_pct": 16.496294203528407,
+      "total_return_pct": 83.26089785908326,
+      "sharpe": 0.6938904097970173,
+      "max_drawdown_pct": -44.492263886600114,
+      "trades": 47,
+      "win_rate_pct": 38.297872340425535,
+      "fees_pct_of_capital": 23.62988240887817,
       "avg_holdings": null,
       "index_cagr_pct": 9.340560895099426,
       "index_sharpe": 0.831821816639663,
@@ -900,8 +900,8 @@
      },
      "is_rand_cagr": -9.538960512439346,
      "is_rand_sharpe": -0.515772897586097,
-     "oos_rand_cagr": -0.602120997238105,
-     "oos_rand_sharpe": 0.02782466219649854
+     "oos_rand_cagr": 0.4063343406904034,
+     "oos_rand_sharpe": 0.08708213053419918
     },
     {
      "params": {
@@ -925,13 +925,13 @@
       "years": 6.9869952087611225
      },
      "oos": {
-      "cagr_pct": 9.62852523248694,
-      "total_return_pct": 44.00667731738679,
-      "sharpe": 0.49544559149340833,
-      "max_drawdown_pct": -33.75231700583443,
-      "trades": 50,
-      "win_rate_pct": 40.0,
-      "fees_pct_of_capital": 16.98978836439729,
+      "cagr_pct": 6.725166358720935,
+      "total_return_pct": 29.460916449883868,
+      "sharpe": 0.3868619461878073,
+      "max_drawdown_pct": -34.22689258772049,
+      "trades": 52,
+      "win_rate_pct": 40.38461538461539,
+      "fees_pct_of_capital": 17.158366356950598,
       "avg_holdings": null,
       "index_cagr_pct": 9.340560895099426,
       "index_sharpe": 0.831821816639663,
@@ -940,8 +940,8 @@
      },
      "is_rand_cagr": -7.294203822500457,
      "is_rand_sharpe": -0.5733175296848859,
-     "oos_rand_cagr": -4.921267020959144,
-     "oos_rand_sharpe": -0.29244368513302366
+     "oos_rand_cagr": -3.919250922714475,
+     "oos_rand_sharpe": -0.22145821105307933
     },
     {
      "params": {
@@ -965,13 +965,13 @@
       "years": 6.9869952087611225
      },
      "oos": {
-      "cagr_pct": 30.799363785373913,
-      "total_return_pct": 190.12926675188896,
-      "sharpe": 1.179627029346344,
-      "max_drawdown_pct": -29.600936720181537,
-      "trades": 29,
-      "win_rate_pct": 37.93103448275862,
-      "fees_pct_of_capital": 19.23200311043428,
+      "cagr_pct": 34.03135127505175,
+      "total_return_pct": 219.62910500216532,
+      "sharpe": 1.263699355127666,
+      "max_drawdown_pct": -29.04475428818988,
+      "trades": 30,
+      "win_rate_pct": 43.333333333333336,
+      "fees_pct_of_capital": 21.79798785124826,
       "avg_holdings": null,
       "index_cagr_pct": 9.340560895099426,
       "index_sharpe": 0.831821816639663,
@@ -980,8 +980,8 @@
      },
      "is_rand_cagr": -9.404739162418286,
      "is_rand_sharpe": -0.5079557391265754,
-     "oos_rand_cagr": -0.602120997238105,
-     "oos_rand_sharpe": 0.02782466219649854
+     "oos_rand_cagr": 0.4063343406904034,
+     "oos_rand_sharpe": 0.08708213053419918
     },
     {
      "params": {
@@ -1005,13 +1005,13 @@
       "years": 6.9869952087611225
      },
      "oos": {
-      "cagr_pct": 3.8115040137201683,
-      "total_return_pct": 15.997385317234759,
-      "sharpe": 0.28240948713070413,
-      "max_drawdown_pct": -31.12102610662728,
-      "trades": 102,
-      "win_rate_pct": 44.11764705882353,
-      "fees_pct_of_capital": 19.874559120832934,
+      "cagr_pct": 2.707087169493594,
+      "total_return_pct": 11.178427689127002,
+      "sharpe": 0.23204160941835017,
+      "max_drawdown_pct": -33.7175897036601,
+      "trades": 100,
+      "win_rate_pct": 43.0,
+      "fees_pct_of_capital": 19.29722470053841,
       "avg_holdings": null,
       "index_cagr_pct": 9.340560895099426,
       "index_sharpe": 0.831821816639663,
@@ -1020,8 +1020,8 @@
      },
      "is_rand_cagr": -6.387281289052503,
      "is_rand_sharpe": -0.5653588800129578,
-     "oos_rand_cagr": -6.249591316951503,
-     "oos_rand_sharpe": -0.4470574113747161
+     "oos_rand_cagr": -5.68402553452856,
+     "oos_rand_sharpe": -0.3966233127659373
     },
     {
      "params": {
@@ -1045,13 +1045,13 @@
       "years": 6.9869952087611225
      },
      "oos": {
-      "cagr_pct": 19.40768966271993,
-      "total_return_pct": 102.11490743887359,
-      "sharpe": 0.8688335934438364,
-      "max_drawdown_pct": -32.5945239795856,
-      "trades": 78,
-      "win_rate_pct": 50.0,
-      "fees_pct_of_capital": 24.001538895241023,
+      "cagr_pct": 18.59556202906658,
+      "total_return_pct": 96.71627422444094,
+      "sharpe": 0.8493900104399862,
+      "max_drawdown_pct": -33.16177151502669,
+      "trades": 74,
+      "win_rate_pct": 47.2972972972973,
+      "fees_pct_of_capital": 22.849607502274626,
       "avg_holdings": null,
       "index_cagr_pct": 9.340560895099426,
       "index_sharpe": 0.831821816639663,
@@ -1060,8 +1060,8 @@
      },
      "is_rand_cagr": -7.136230880362328,
      "is_rand_sharpe": -0.41673875501142904,
-     "oos_rand_cagr": -1.2145959333982423,
-     "oos_rand_sharpe": -0.029176945251052314
+     "oos_rand_cagr": -0.765792746317781,
+     "oos_rand_sharpe": 0.005878615910190822
     },
     {
      "params": {
@@ -1085,13 +1085,13 @@
       "years": 6.9869952087611225
      },
      "oos": {
-      "cagr_pct": 12.5195998403677,
-      "total_return_pct": 59.672327026071144,
-      "sharpe": 0.6629141608106199,
-      "max_drawdown_pct": -26.130776927963474,
-      "trades": 76,
-      "win_rate_pct": 44.73684210526316,
-      "fees_pct_of_capital": 16.272021951823465,
+      "cagr_pct": 5.426596336884382,
+      "total_return_pct": 23.323752944278333,
+      "sharpe": 0.3505863805322798,
+      "max_drawdown_pct": -30.50578461447686,
+      "trades": 83,
+      "win_rate_pct": 38.55421686746988,
+      "fees_pct_of_capital": 16.643657464503782,
       "avg_holdings": null,
       "index_cagr_pct": 9.340560895099426,
       "index_sharpe": 0.831821816639663,
@@ -1100,8 +1100,8 @@
      },
      "is_rand_cagr": -6.387281289052503,
      "is_rand_sharpe": -0.5653588800129578,
-     "oos_rand_cagr": -6.330306720560502,
-     "oos_rand_sharpe": -0.45420982852811326
+     "oos_rand_cagr": -5.68402553452856,
+     "oos_rand_sharpe": -0.3966233127659373
     },
     {
      "params": {
@@ -1125,13 +1125,13 @@
       "years": 6.9869952087611225
      },
      "oos": {
-      "cagr_pct": 30.748611099008816,
-      "total_return_pct": 189.68291926672785,
-      "sharpe": 1.2581442103251619,
-      "max_drawdown_pct": -26.952268624742526,
-      "trades": 39,
-      "win_rate_pct": 46.15384615384615,
-      "fees_pct_of_capital": 14.923684497124931,
+      "cagr_pct": 25.598023151223902,
+      "total_return_pct": 146.98991106689462,
+      "sharpe": 1.0707919852519217,
+      "max_drawdown_pct": -35.205805319399516,
+      "trades": 46,
+      "win_rate_pct": 41.30434782608695,
+      "fees_pct_of_capital": 17.020407403742855,
       "avg_holdings": null,
       "index_cagr_pct": 9.340560895099426,
       "index_sharpe": 0.831821816639663,
@@ -1140,8 +1140,8 @@
      },
      "is_rand_cagr": -7.1066574477032525,
      "is_rand_sharpe": -0.4146505611355892,
-     "oos_rand_cagr": -1.2954246429657088,
-     "oos_rand_sharpe": -0.0353822849712197
+     "oos_rand_cagr": -0.765792746317781,
+     "oos_rand_sharpe": 0.005878615910190822
     },
     {
      "params": {
@@ -1165,13 +1165,13 @@
       "years": 6.9869952087611225
      },
      "oos": {
-      "cagr_pct": 0.32623310715929055,
-      "total_return_pct": 1.3004915832939057,
-      "sharpe": 0.10778773640081704,
-      "max_drawdown_pct": -29.63759467788264,
-      "trades": 147,
-      "win_rate_pct": 39.455782312925166,
-      "fees_pct_of_capital": 17.682670911950922,
+      "cagr_pct": -0.6466793782344382,
+      "total_return_pct": -2.5409625488195364,
+      "sharpe": 0.05436329726674862,
+      "max_drawdown_pct": -30.846168409224184,
+      "trades": 146,
+      "win_rate_pct": 38.35616438356164,
+      "fees_pct_of_capital": 17.290893590136452,
       "avg_holdings": null,
       "index_cagr_pct": 9.340560895099426,
       "index_sharpe": 0.831821816639663,
@@ -1180,8 +1180,8 @@
      },
      "is_rand_cagr": -6.5043999509141255,
      "is_rand_sharpe": -0.6381359906685362,
-     "oos_rand_cagr": -7.351760793444231,
-     "oos_rand_sharpe": -0.5971887388763184
+     "oos_rand_cagr": -7.250006972429474,
+     "oos_rand_sharpe": -0.581005150698547
     },
     {
      "params": {
@@ -1205,13 +1205,13 @@
       "years": 6.9869952087611225
      },
      "oos": {
-      "cagr_pct": 16.174304655812644,
-      "total_return_pct": 81.25967073659271,
-      "sharpe": 0.8540218896767829,
-      "max_drawdown_pct": -30.87031998323263,
-      "trades": 103,
-      "win_rate_pct": 45.63106796116505,
-      "fees_pct_of_capital": 18.91729988953432,
+      "cagr_pct": 11.83076337351119,
+      "total_return_pct": 55.82951360532826,
+      "sharpe": 0.6662627192401195,
+      "max_drawdown_pct": -30.963602347744413,
+      "trades": 104,
+      "win_rate_pct": 43.269230769230774,
+      "fees_pct_of_capital": 17.65089221263321,
       "avg_holdings": null,
       "index_cagr_pct": 9.340560895099426,
       "index_sharpe": 0.831821816639663,
@@ -1220,8 +1220,8 @@
      },
      "is_rand_cagr": -6.29131985027582,
      "is_rand_sharpe": -0.4063906816026309,
-     "oos_rand_cagr": -1.769403119581317,
-     "oos_rand_sharpe": -0.07785250873134672
+     "oos_rand_cagr": -1.8574693237195046,
+     "oos_rand_sharpe": -0.08153149004138678
     },
     {
      "params": {
@@ -1245,13 +1245,13 @@
       "years": 6.9869952087611225
      },
      "oos": {
-      "cagr_pct": 3.6078594076275783,
-      "total_return_pct": 15.097287614805,
-      "sharpe": 0.287325873566314,
-      "max_drawdown_pct": -25.543296556850905,
+      "cagr_pct": 2.5663871028773544,
+      "total_return_pct": 10.575438080193834,
+      "sharpe": 0.23007120367142797,
+      "max_drawdown_pct": -26.661467961924178,
       "trades": 132,
       "win_rate_pct": 37.121212121212125,
-      "fees_pct_of_capital": 16.75063085238187,
+      "fees_pct_of_capital": 16.3717312656838,
       "avg_holdings": null,
       "index_cagr_pct": 9.340560895099426,
       "index_sharpe": 0.831821816639663,
@@ -1260,8 +1260,8 @@
      },
      "is_rand_cagr": -6.521910683520976,
      "is_rand_sharpe": -0.6398381259056012,
-     "oos_rand_cagr": -7.648542898836657,
-     "oos_rand_sharpe": -0.6241477207011004
+     "oos_rand_cagr": -7.268690783317453,
+     "oos_rand_sharpe": -0.5826598022831222
     },
     {
      "params": {
@@ -1285,13 +1285,13 @@
       "years": 6.9869952087611225
      },
      "oos": {
-      "cagr_pct": 23.377796589183355,
-      "total_return_pct": 130.1179623204644,
-      "sharpe": 1.1100696741917255,
-      "max_drawdown_pct": -31.639198068600084,
-      "trades": 69,
-      "win_rate_pct": 40.57971014492754,
-      "fees_pct_of_capital": 14.611451081545876,
+      "cagr_pct": 19.844050217978037,
+      "total_return_pct": 105.0609803898884,
+      "sharpe": 0.9622408560067288,
+      "max_drawdown_pct": -35.498580305152835,
+      "trades": 71,
+      "win_rate_pct": 35.2112676056338,
+      "fees_pct_of_capital": 14.327367982471015,
       "avg_holdings": null,
       "index_cagr_pct": 9.340560895099426,
       "index_sharpe": 0.831821816639663,
@@ -1300,8 +1300,8 @@
      },
      "is_rand_cagr": -6.2230493956020725,
      "is_rand_sharpe": -0.4014767819348031,
-     "oos_rand_cagr": -2.0159065375954297,
-     "oos_rand_sharpe": -0.09733752881722481
+     "oos_rand_cagr": -1.8146518638380766,
+     "oos_rand_sharpe": -0.07848599955879405
     }
    ]
   },
@@ -1450,13 +1450,13 @@
       "regime": 0
      },
      "is": {
-      "cagr_pct": 16.656462107032976,
-      "total_return_pct": 193.4211897760878,
-      "sharpe": 0.7452539651756488,
-      "max_drawdown_pct": -42.681735285179556,
-      "trades": 70,
-      "win_rate_pct": 40.0,
-      "fees_pct_of_capital": 24.27191759474473,
+      "cagr_pct": 16.489131583850416,
+      "total_return_pct": 190.49310300475796,
+      "sharpe": 0.741210369437832,
+      "max_drawdown_pct": -42.29912908157317,
+      "trades": 69,
+      "win_rate_pct": 37.68115942028986,
+      "fees_pct_of_capital": 23.58991924031208,
       "avg_holdings": null,
       "index_cagr_pct": 14.051162168166996,
       "index_sharpe": 0.9166021543139596,
@@ -1477,8 +1477,8 @@
       "index_max_drawdown_pct": -15.234440367699342,
       "years": 3.969883641341547
      },
-     "is_rand_cagr": 5.754715635567921,
-     "is_rand_sharpe": 0.38364175882979457,
+     "is_rand_cagr": 6.17822737469954,
+     "is_rand_sharpe": 0.4039950162812161,
      "oos_rand_cagr": 3.618473466816148,
      "oos_rand_sharpe": 0.299339518113083
     },
@@ -1610,13 +1610,13 @@
       "regime": 0
      },
      "is": {
-      "cagr_pct": 16.7230832423235,
-      "total_return_pct": 194.5939997914063,
-      "sharpe": 0.8344583874124288,
-      "max_drawdown_pct": -29.97607083448791,
-      "trades": 96,
-      "win_rate_pct": 34.375,
-      "fees_pct_of_capital": 18.976568332948244,
+      "cagr_pct": 18.983063663866062,
+      "total_return_pct": 236.83278977427858,
+      "sharpe": 0.9224933437903652,
+      "max_drawdown_pct": -30.501505067941515,
+      "trades": 90,
+      "win_rate_pct": 35.55555555555556,
+      "fees_pct_of_capital": 20.737016323857,
       "avg_holdings": null,
       "index_cagr_pct": 14.051162168166996,
       "index_sharpe": 0.9166021543139596,
@@ -1637,8 +1637,8 @@
       "index_max_drawdown_pct": -15.234440367699342,
       "years": 3.969883641341547
      },
-     "is_rand_cagr": 9.315284338369601,
-     "is_rand_sharpe": 0.6152246826316466,
+     "is_rand_cagr": 9.711977268660476,
+     "is_rand_sharpe": 0.6359316923529892,
      "oos_rand_cagr": 4.023404906745608,
      "oos_rand_sharpe": 0.35046582918734487
     },
@@ -1770,13 +1770,13 @@
       "regime": 0
      },
      "is": {
-      "cagr_pct": 14.973415403414126,
-      "total_return_pct": 165.09038266517123,
-      "sharpe": 0.8342774070006261,
-      "max_drawdown_pct": -28.58496762208653,
-      "trades": 145,
-      "win_rate_pct": 31.03448275862069,
-      "fees_pct_of_capital": 17.78998387097845,
+      "cagr_pct": 15.321140653284647,
+      "total_return_pct": 170.74309735422239,
+      "sharpe": 0.8524962021268674,
+      "max_drawdown_pct": -27.76028418671728,
+      "trades": 139,
+      "win_rate_pct": 29.496402877697843,
+      "fees_pct_of_capital": 17.614922307977505,
       "avg_holdings": null,
       "index_cagr_pct": 14.051162168166996,
       "index_sharpe": 0.9166021543139596,
@@ -1797,8 +1797,8 @@
       "index_max_drawdown_pct": -15.234440367699342,
       "years": 3.969883641341547
      },
-     "is_rand_cagr": 9.973049811146272,
-     "is_rand_sharpe": 0.7066874579180653,
+     "is_rand_cagr": 10.424130779873508,
+     "is_rand_sharpe": 0.7333429665954307,
      "oos_rand_cagr": 4.863570044858244,
      "oos_rand_sharpe": 0.4267481279591082
     }

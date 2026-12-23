@@ -49,7 +49,12 @@ def min_bars(p: dict) -> int:
 
 
 def factors(closes: pd.DataFrame, p: dict) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """closes: dates x symbols. Returns (momentum score, eligible) frames with no look-ahead."""
+    """closes: dates x symbols. Returns (momentum score, eligible) frames with no look-ahead.
+
+    Free data has holes (a company or fund missing a day or two). A short hole is filled with the last real close,
+    so one missing day can't look like a trend break; a company missing more than 5 days in a row drops out.
+    """
+    closes = closes.ffill(limit=5)
     mom = closes.shift(int(p["skip"])) / closes.shift(int(p["lookback"])) - 1
     sma = closes.rolling(int(p["sma_n"]), min_periods=int(p["sma_n"])).mean()
     elig = (closes > sma) & mom.notna()
@@ -57,6 +62,7 @@ def factors(closes: pd.DataFrame, p: dict) -> tuple[pd.DataFrame, pd.DataFrame]:
 
 
 def regime_ok(index_close: pd.Series, n: int = 200) -> pd.Series:
+    index_close = index_close.ffill(limit=5)
     sma = index_close.rolling(n, min_periods=n).mean()
     return (index_close > sma).fillna(False)
 

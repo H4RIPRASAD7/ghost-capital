@@ -421,34 +421,38 @@ async def tick_scanner(db: Session, algo: Algorithm, acct: Account, now: datetim
     index_inst = ensure_instrument(db, index_sym)
     if not session_open(index_inst.market_hours, now):
         return  # decisions wait for the open, like every daily robot
+    day = f"{now:%Y-%m-%d}"
     ih = await market.get_history(index_sym, "1d", max_age=3600)
     idf = closed_frame(ih["bars"], "1d", now)
-    need = scan.min_bars(p)
-    if len(idf) < need:
-        return _once(db, algo, index_sym, "NO_DATA", f"only {len(idf)} daily bars for {index_sym} (need {need})")
-    bar_time = int(idf["time"].iloc[-1])
-    age = now.timestamp() - (bar_time + 86400)
-    if age > 3 * 86400 + 900:
-        return _once(db, algo, index_sym, "STALE_DATA", f"newest daily bar for {index_sym} is {age / 3600:.0f}h old; waiting")
+    index_bar = int(idf["time"].iloc[-1]) if len(idf) else 0
     done = db.scalars(select(AlgoLog.data).where(AlgoLog.algo_id == algo.id, AlgoLog.event == "SCAN")
-                      .order_by(AlgoLog.id.desc()).limit(1)).first()
-    if done and int((done or {}).get("bar_time", 0)) >= bar_time:
-        return  # today's scan already ran
-    # Fetch every company's history (cached for an hour), then build dates x symbols closes.
-    closes = {}
-    for sym in algo.symbols[1:]:
+                      .order_by(AlgoLog.id.desc()).limit(1)).first() or {}
+    if done.get("day") == day and index_bar <= int(done.get("index_bar", 0)):
+        return  # already scanned today and no newer data has arrived since
+    need = scan.min_bars(p)
+    # Fetch every company's history (cached for an hour) and the index fund's.
+    closes, last_bar = {}, 0
+    for sym in algo.symbols:
         h = await market.get_history(sym, "1d", max_age=3600)
         f = closed_frame(h["bars"], "1d", now)
         if len(f) >= need:
             closes[sym] = f.set_index(pd.to_datetime(f["time"], unit="s").dt.normalize())["close"]
-    if len(closes) < max(10, int(p["top_n"]) * 2):
-        return _once(db, algo, index_sym, "NO_DATA", f"price history came back for only {len(closes)} companies; "
+            last_bar = max(last_bar, int(f["time"].iloc[-1]))
+    names = [s_ for s_ in closes if s_ != index_sym]
+    if len(names) < max(10, int(p["top_n"]) * 2):
+        return _once(db, algo, index_sym, "NO_DATA", f"price history came back for only {len(names)} companies; "
                                                      "trying again later")
-    idx_close = idf.set_index(pd.to_datetime(idf["time"], unit="s").dt.normalize())["close"]
-    wide = pd.DataFrame(closes).reindex(idx_close.index)
-    mom, elig = scan.factors(wide, p)
-    market_ok = bool(scan.regime_ok(idx_close).iloc[-1])
-    last_day = idx_close.index[-1]
+    # The clock is the freshest completed bar across the whole list (one fund or company can lag behind).
+    age = now.timestamp() - (last_bar + 86400)
+    if age > 3 * 86400 + 900:
+        return _once(db, algo, index_sym, "STALE_DATA", f"newest daily bar across the list is {age / 3600:.0f}h old; waiting")
+    bar_time = last_bar
+    wide = pd.DataFrame(closes).sort_index()
+    mom, elig = scan.factors(wide[names], p)
+    market_ok = bool(scan.regime_ok(wide[index_sym]).iloc[-1]) if index_sym in wide else False
+    if p["regime"] and index_sym not in wide:
+        return _once(db, algo, index_sym, "NO_DATA", f"no usable history for {index_sym} (needed for the market check)")
+    last_day = wide.index[-1]
     # Rebalance once a month: the first scan of each calendar month (normally its first trading day; a new
     # robot's first scan too, so it starts investing straight away instead of waiting for the 1st).
     month_key = f"{now:%Y-%m}"
@@ -461,10 +465,10 @@ async def tick_scanner(db: Session, algo: Algorithm, acct: Account, now: datetim
     blocked = _blocked_symbols(db, algo, acct)
     dec = scan.decide(mom.iloc[-1], elig.iloc[-1], market_ok, held, rebalance, p, blocked)
     write_log(db, algo, algo.user_id, "info", "SCAN",
-              f"scanned {len(closes)} companies on the {last_day:%d %b} close: market check "
+              f"scanned {len(names)} companies on the {last_day:%d %b} close: market check "
               f"{'OK' if market_ok else 'FAILED'}, top {', '.join(dec.ranked[:int(p['top_n'])]) or 'none'}"
               + (" (monthly rebalance)" if rebalance else ""), index_sym,
-              {"bar_time": bar_time, "rebalance": rebalance, "month": month_key, "top": dec.ranked[:10], "sells": dec.sells,
+              {"bar_time": bar_time, "day": day, "index_bar": index_bar, "rebalance": rebalance, "month": month_key, "top": dec.ranked[:10], "sells": dec.sells,
                "buys": dec.buys, "market_ok": market_ok})
     db.commit()
     for sym, why in dec.sells:
